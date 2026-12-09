@@ -44,10 +44,16 @@ jobs:
       - name: Resumen de cobertura
         if: always()
         run: |
-          if [ -f target/site/jacoco/jacoco.csv ]; then
-            awk -F, 'NR>1 {m+=$8; c+=$9} END {if (m+c>0) printf "### Cobertura de lineas: %.1f%%\n", 100*c/(m+c)}' \
-              target/site/jacoco/jacoco.csv >> "$GITHUB_STEP_SUMMARY"
-          fi
+          echo "### Cobertura de lineas por modulo" >> "$GITHUB_STEP_SUMMARY"
+          for modulo in backend frontend; do
+            csv="$modulo/target/site/jacoco/jacoco.csv"
+            if [ -f "$csv" ]; then
+              awk -F, -v m="$modulo" 'NR>1 {f+=$8; c+=$9} END {if (f+c>0) printf "- %s: %.1f%%\n", m, 100*c/(f+c)}' \
+                "$csv" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "- $modulo: sin pruebas todavia" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
 
       - name: Publicar reportes de pruebas y cobertura
         if: always()
@@ -55,17 +61,17 @@ jobs:
         with:
           name: reportes
           path: |
-            target/surefire-reports/
-            target/site/jacoco/
-            target/checkstyle-result.xml
-            target/spotbugsXml.xml
+            */target/surefire-reports/
+            */target/site/jacoco/
+            */target/checkstyle-result.xml
+            */target/spotbugsXml.xml
           if-no-files-found: ignore
 
       - name: Publicar programa objeto (jar)
         uses: actions/upload-artifact@v4
         with:
           name: ahorcado-jar
-          path: target/ahorcado.jar
+          path: frontend/target/ahorcado.jar
 
   # ------------------------------------------------------------------
   # 2) Construir imagen Docker y publicarla en GitHub Container Registry

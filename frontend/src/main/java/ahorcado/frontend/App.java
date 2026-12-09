@@ -1,10 +1,10 @@
-package mx.itc.ahorcado;
+package ahorcado.frontend;
 
 /**
- * Punto de entrada del Juego del Ahorcado.
+ * Punto de entrada del Juego del Ahorcado (modulo frontend).
  *
- * <p>Version base del proyecto: solo muestra la bienvenida. El menu principal
- * se implementa en US-01 (rama feature/us-01-menu).</p>
+ * <p>Version base: solo muestra la bienvenida. El menu principal y la consola
+ * se implementan en US-01 usando el contrato {@code dtos.ServicioJuego}.</p>
  */
 public final class App {
 
