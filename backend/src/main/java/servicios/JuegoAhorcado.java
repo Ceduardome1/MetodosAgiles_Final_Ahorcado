@@ -7,13 +7,15 @@ import dtos.Puntuacion;
 import dtos.ResultadoIntento;
 import dtos.ServicioJuego;
 import dtos.VistaPartida;
-import infraestructura.RepositorioDiccionarioMemoria;
+import infraestructura.RepositorioDiccionarioArchivo;
 import java.util.List;
 import java.util.Optional;
+import java.util.Random;
 import servicios.casosuso.ConfigurarDificultadUC;
 import servicios.casosuso.EvaluarFinPartidaUC;
 import servicios.casosuso.IniciarPartidaUC;
 import servicios.casosuso.ProcesarIntentoLetraUC;
+import servicios.casosuso.SeleccionarPalabraUC;
 
 /**
  * Fachada SPI de la capa de negocio ({@link ServicioJuego}) descubierta via {@link java.util.ServiceLoader}.
@@ -30,6 +32,7 @@ public class JuegoAhorcado implements ServicioJuego {
     private final IniciarPartidaUC iniciarPartidaUC;
     private final ProcesarIntentoLetraUC procesarIntentoLetraUC;
     private final EvaluarFinPartidaUC evaluarFinPartidaUC;
+    private final Random generadorAleatorio;
     private ConfiguracionJuego configuracion;
     private EstadoPartida partidaActual;
 
@@ -39,7 +42,7 @@ public class JuegoAhorcado implements ServicioJuego {
     public JuegoAhorcado() {
         this(
                 new ConfigurarDificultadUC(),
-                new IniciarPartidaUC(new RepositorioDiccionarioMemoria()),
+                IniciarPartidaUC.conSelector(new SeleccionarPalabraUC(new RepositorioDiccionarioArchivo())),
                 new ProcesarIntentoLetraUC(),
                 new EvaluarFinPartidaUC(),
                 null);
@@ -48,7 +51,16 @@ public class JuegoAhorcado implements ServicioJuego {
     JuegoAhorcado(ConfigurarDificultadUC configurarDificultadUC) {
         this(
                 configurarDificultadUC,
-                new IniciarPartidaUC(new RepositorioDiccionarioMemoria()),
+                IniciarPartidaUC.conSelector(new SeleccionarPalabraUC(new RepositorioDiccionarioArchivo())),
+                new ProcesarIntentoLetraUC(),
+                new EvaluarFinPartidaUC(),
+                null);
+    }
+
+    static JuegoAhorcado conSelector(SeleccionarPalabraUC seleccionarPalabraUC) {
+        return new JuegoAhorcado(
+                new ConfigurarDificultadUC(),
+                IniciarPartidaUC.conSelector(seleccionarPalabraUC),
                 new ProcesarIntentoLetraUC(),
                 new EvaluarFinPartidaUC(),
                 null);
@@ -110,13 +122,14 @@ public class JuegoAhorcado implements ServicioJuego {
         this.iniciarPartidaUC = iniciarPartidaUC;
         this.procesarIntentoLetraUC = procesarIntentoLetraUC;
         this.evaluarFinPartidaUC = evaluarFinPartidaUC;
+        this.generadorAleatorio = new Random();
         this.configuracion = ConfiguracionJuego.porDefecto();
         this.partidaActual = partidaInicial;
     }
 
     @Override
     public VistaPartida nuevaPartida() {
-        partidaActual = iniciarPartidaUC.ejecutar(configuracion);
+        partidaActual = iniciarPartidaUC.ejecutar(configuracion, generadorAleatorio);
         return partidaActual.aVistaPartida();
     }
 
