@@ -7,11 +7,18 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import dominio.ConfiguracionJuego;
 import dtos.Dificultad;
 import dtos.ServicioJuego;
+import infraestructura.GeneradorAleatorioSemilla;
+import infraestructura.RepositorioDiccionarioMemoria;
+import infraestructura.RepositorioPuntuacionesCsv;
 import java.util.List;
 import java.util.ServiceLoader;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import servicios.casosuso.ConfigurarDificultadUC;
+import servicios.casosuso.ConfigurarJuegoUC;
+import servicios.casosuso.GestionarPuntuacionesUC;
+import servicios.casosuso.IniciarPartidaUC;
+import servicios.casosuso.ProcesarIntentoLetraUC;
 
 /**
  * Pruebas unitarias TDD para la historia US-06 (CP-12 y CP-13):
@@ -90,7 +97,24 @@ class JuegoAhorcadoDificultadTest {
         assertThrows(IllegalArgumentException.class, () -> casoUso.ejecutar(null, Dificultad.MEDIA));
         assertThrows(IllegalArgumentException.class, () -> casoUso.obtenerActual(null));
         assertThrows(IllegalArgumentException.class, () -> casoUso.obtenerIntentosMaximos(null));
-        assertThrows(IllegalArgumentException.class, () -> new JuegoAhorcado(null));
+
+        IniciarPartidaUC iniciar = new IniciarPartidaUC(new RepositorioDiccionarioMemoria());
+        GestionarPuntuacionesUC puntuaciones = new GestionarPuntuacionesUC(new RepositorioPuntuacionesCsv());
+        assertThrows(IllegalArgumentException.class, () -> new JuegoAhorcado(null, null));
+        assertThrows(IllegalArgumentException.class, () -> new JuegoAhorcado.Dependencias(
+                null,
+                new ConfigurarJuegoUC(),
+                iniciar,
+                new ProcesarIntentoLetraUC(),
+                puntuaciones,
+                new GeneradorAleatorioSemilla()));
+        assertThrows(IllegalArgumentException.class, () -> new JuegoAhorcado.Dependencias(
+                new ConfigurarDificultadUC(),
+                new ConfigurarJuegoUC(),
+                iniciar,
+                new ProcesarIntentoLetraUC(),
+                puntuaciones,
+                null));
     }
 
     @Test

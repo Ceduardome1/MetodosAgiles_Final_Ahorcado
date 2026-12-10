@@ -9,9 +9,10 @@ import java.util.Optional;
 import servicios.puertos.Repositorio;
 
 /**
- * Implementacion temporal en memoria del puerto {@link Repositorio} para entradas de diccionario (US-02).
+ * Doble de prueba en memoria del puerto {@link Repositorio} para entradas de diccionario.
  *
- * <p>Sera reemplazada por la carga desde archivo externo {@code palabras.txt} en {@code US-07}.</p>
+ * <p>Permite ejecutar pruebas unitarias aisladas del sistema de archivos con palabras controladas;
+ * en produccion el servicio emplea {@link RepositorioDiccionarioArchivo}.</p>
  */
 public final class RepositorioDiccionarioMemoria implements Repositorio<EntradaDiccionario, String> {
 
@@ -32,14 +33,14 @@ public final class RepositorioDiccionarioMemoria implements Repositorio<EntradaD
     private final List<EntradaDiccionario> entradas;
 
     /**
-     * Inicializa el repositorio con un catalogo base de palabras para las tres dificultades.
+     * Inicializa el doble de prueba con un catalogo base de palabras para las tres dificultades.
      */
     public RepositorioDiccionarioMemoria() {
         this(CATALOGO_BASE);
     }
 
     /**
-     * Inicializa el repositorio con una lista especifica de entradas (util para pruebas unitarias).
+     * Inicializa el doble de prueba con una lista especifica de entradas controladas.
      *
      * @param entradasIniciales lista de entradas iniciales (no nula)
      * @throws IllegalArgumentException si {@code entradasIniciales} es nula

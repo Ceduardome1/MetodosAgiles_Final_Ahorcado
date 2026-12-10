@@ -7,15 +7,16 @@ import dtos.ResultadoIntento;
 import java.util.Locale;
 
 /**
- * Orquestador del caso de uso US-03 y US-08: validacion de letras, control de repetidas,
- * revelado de posiciones coincidentes (con normalizacion configurable de acentos) y descuento de intentos.
+ * Orquestador de los casos de uso US-03, US-04 y US-08: validacion de letras, control de repetidas,
+ * revelado de posiciones coincidentes (con normalizacion configurable de acentos), descuento de intentos
+ * y transicion automatica de fin de partida ({@code GANADA} / {@code PERDIDA}).
  */
 public final class ProcesarIntentoLetraUC {
 
     /**
      * Resultado inmutable de evaluar un intento de letra sobre una partida.
      *
-     * @param nuevoEstado estado resultante de la partida (sin cambios si es invalida, repetida o terminada)
+     * @param nuevoEstado estado resultante de la partida (incluyendo transicion a {@code GANADA} o {@code PERDIDA})
      * @param resultado clasificacion del intento para el consumidor SPI
      */
     public record ResultadoProcesamiento(EstadoPartida nuevoEstado, ResultadoIntento resultado) {
@@ -38,7 +39,7 @@ public final class ProcesarIntentoLetraUC {
      *
      * @param estadoActual estado actual de la partida en memoria
      * @param entrada texto introducido por el jugador (puede ser nulo o invalido)
-     * @return nuevo estado inmutable y resultado del intento
+     * @return nuevo estado inmutable (con cierre evaluado) y resultado del intento
      * @throws IllegalStateException si {@code estadoActual} es nulo (no hay partida iniciada)
      */
     public ResultadoProcesamiento ejecutar(EstadoPartida estadoActual, String entrada) {
@@ -46,13 +47,14 @@ public final class ProcesarIntentoLetraUC {
     }
 
     /**
-     * Evalua la entrada del jugador y genera el nuevo estado de partida junto con su {@link ResultadoIntento},
-     * aplicando la regla configurada de normalizacion de acentos (US-03, US-08).
+     * Evalua la entrada del jugador, genera el nuevo estado de partida aplicando la normalizacion de acentos
+     * configurada y transiciona automaticamente a {@link EstadoJuego#GANADA} o {@link EstadoJuego#PERDIDA}
+     * cuando corresponda (US-03, US-04, US-08).
      *
      * @param estadoActual estado actual de la partida en memoria
      * @param entrada texto introducido por el jugador (puede ser nulo o invalido)
      * @param normalizarAcentos {@code true} para equiparar vocales acentuadas con su vocal base (preservando Ñ)
-     * @return nuevo estado inmutable y resultado del intento
+     * @return nuevo estado inmutable (con cierre evaluado) y resultado del intento
      * @throws IllegalStateException si {@code estadoActual} es nulo (no hay partida iniciada)
      */
     public ResultadoProcesamiento ejecutar(
@@ -76,10 +78,10 @@ public final class ProcesarIntentoLetraUC {
             return new ResultadoProcesamiento(estadoActual, ResultadoIntento.REPETIDA);
         }
         if (estadoActual.palabraOculta().contieneLetra(letra, normalizarAcentos)) {
-            EstadoPartida actualizado = estadoActual.registrarAcierto(letra, normalizarAcentos);
+            EstadoPartida actualizado = estadoActual.registrarAcierto(letra, normalizarAcentos).evaluarFin();
             return new ResultadoProcesamiento(actualizado, ResultadoIntento.ACIERTO);
         }
-        EstadoPartida actualizado = estadoActual.registrarFallo(letra);
+        EstadoPartida actualizado = estadoActual.registrarFallo(letra).evaluarFin();
         return new ResultadoProcesamiento(actualizado, ResultadoIntento.FALLO);
     }
 

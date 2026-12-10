@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dominio.EntradaDiccionario;
+import dominio.EstadoPartida;
+import dominio.PalabraOculta;
 import dtos.Dificultad;
 import dtos.EstadoJuego;
 import dtos.ResultadoIntento;
@@ -15,9 +17,6 @@ import infraestructura.RepositorioDiccionarioMemoria;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import servicios.casosuso.ConfigurarDificultadUC;
-import servicios.casosuso.EvaluarFinPartidaUC;
-import servicios.casosuso.IniciarPartidaUC;
 import servicios.casosuso.ProcesarIntentoLetraUC;
 import servicios.puertos.Repositorio;
 
@@ -31,8 +30,7 @@ class FinPartidaTest {
     private ServicioJuego crearServicioConPalabra(Dificultad dificultad, String palabra) {
         Repositorio<EntradaDiccionario, String> repo = new RepositorioDiccionarioMemoria(
                 List.of(new EntradaDiccionario(dificultad, palabra)));
-        ServicioJuego servicio = new JuegoAhorcado(
-                new ConfigurarDificultadUC(), new IniciarPartidaUC(repo));
+        ServicioJuego servicio = JuegoAhorcado.conDiccionario(repo);
         servicio.setDificultad(dificultad);
         servicio.nuevaPartida();
         return servicio;
@@ -215,18 +213,19 @@ class FinPartidaTest {
     }
 
     @Test
-    @DisplayName("Validaciones de orquestador US-04: EvaluarFinPartidaUC y JuegoAhorcado rechazan nulos")
-    void validacionesDeOrquestadorEvaluarFinPartida() {
-        EvaluarFinPartidaUC evaluarFinUC = new EvaluarFinPartidaUC();
-        assertThrows(IllegalStateException.class, () -> evaluarFinUC.ejecutar(null));
+    @DisplayName("Orquestador US-04: ProcesarIntentoLetraUC evalua transicion directa a GANADA y rechaza estado nulo")
+    void validacionesDeOrquestadorProcesarIntentoYFinPartida() {
+        ProcesarIntentoLetraUC procesarUC = new ProcesarIntentoLetraUC();
+        assertThrows(IllegalStateException.class, () -> procesarUC.ejecutar(null, "A"));
 
-        Repositorio<EntradaDiccionario, String> repo = new RepositorioDiccionarioMemoria(
-                List.of(new EntradaDiccionario(Dificultad.MEDIA, "SOL")));
-        assertThrows(IllegalArgumentException.class, () -> new JuegoAhorcado(
-                new ConfigurarDificultadUC(),
-                new IniciarPartidaUC(repo),
-                new ProcesarIntentoLetraUC(),
-                null,
-                null));
+        EstadoPartida estado = EstadoPartida.iniciar(new PalabraOculta("SOL"), Dificultad.MEDIA);
+        estado = procesarUC.ejecutar(estado, "S").nuevoEstado();
+        estado = procesarUC.ejecutar(estado, "O").nuevoEstado();
+        ProcesarIntentoLetraUC.ResultadoProcesamiento finalizacion = procesarUC.ejecutar(estado, "L");
+
+        assertEquals(ResultadoIntento.ACIERTO, finalizacion.resultado());
+        assertEquals(EstadoJuego.GANADA, finalizacion.nuevoEstado().estado());
+        assertEquals("SOL", finalizacion.nuevoEstado().aVistaPartida().palabraSecreta());
+        assertEquals(1140, finalizacion.nuevoEstado().puntaje());
     }
 }

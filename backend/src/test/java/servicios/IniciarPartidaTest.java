@@ -21,7 +21,6 @@ import java.util.Optional;
 import java.util.ServiceLoader;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import servicios.casosuso.ConfigurarDificultadUC;
 import servicios.casosuso.IniciarPartidaUC;
 import servicios.puertos.Repositorio;
 
@@ -36,8 +35,7 @@ class IniciarPartidaTest {
     void iniciarPartidaConPalabraJava() {
         Repositorio<EntradaDiccionario, String> repo = new RepositorioDiccionarioMemoria(
                 List.of(new EntradaDiccionario(Dificultad.MEDIA, "JAVA")));
-        ServicioJuego servicio = new JuegoAhorcado(
-                new ConfigurarDificultadUC(), new IniciarPartidaUC(repo));
+        ServicioJuego servicio = JuegoAhorcado.conDiccionario(repo);
 
         VistaPartida vista = servicio.nuevaPartida();
 
@@ -61,8 +59,7 @@ class IniciarPartidaTest {
         Repositorio<EntradaDiccionario, String> repo = new RepositorioDiccionarioMemoria(List.of(
                 new EntradaDiccionario(Dificultad.FACIL, "SOL"),
                 new EntradaDiccionario(Dificultad.DIFICIL, "ALGORITMO")));
-        ServicioJuego servicio = new JuegoAhorcado(
-                new ConfigurarDificultadUC(), new IniciarPartidaUC(repo));
+        ServicioJuego servicio = JuegoAhorcado.conDiccionario(repo);
 
         servicio.setDificultad(Dificultad.FACIL);
         VistaPartida vistaFacil = servicio.nuevaPartida();
@@ -92,8 +89,7 @@ class IniciarPartidaTest {
                 List.of('X', 'Z', 'Q', 'W', 'K'),
                 EstadoJuego.PERDIDA,
                 0);
-        ServicioJuego servicio = new JuegoAhorcado(
-                new ConfigurarDificultadUC(), new IniciarPartidaUC(repo), partidaPreviaJugada);
+        ServicioJuego servicio = JuegoAhorcado.conEstadoInicial(new IniciarPartidaUC(repo), partidaPreviaJugada);
 
         assertEquals(5, servicio.vistaActual().fallos());
         assertFalse(servicio.vistaActual().letrasUsadas().isEmpty());
@@ -117,8 +113,7 @@ class IniciarPartidaTest {
     void fraseConEspaciosPreservaEspaciosVisibles() {
         Repositorio<EntradaDiccionario, String> repo = new RepositorioDiccionarioMemoria(
                 List.of(new EntradaDiccionario(Dificultad.MEDIA, "HOLA MUNDO")));
-        ServicioJuego servicio = new JuegoAhorcado(
-                new ConfigurarDificultadUC(), new IniciarPartidaUC(repo));
+        ServicioJuego servicio = JuegoAhorcado.conDiccionario(repo);
 
         VistaPartida vista = servicio.nuevaPartida();
 
@@ -158,15 +153,13 @@ class IniciarPartidaTest {
 
         Repositorio<EntradaDiccionario, String> soloFacil = new RepositorioDiccionarioMemoria(
                 List.of(new EntradaDiccionario(Dificultad.FACIL, "SOL")));
-        ServicioJuego servicioSinMedia = new JuegoAhorcado(
-                new ConfigurarDificultadUC(), new IniciarPartidaUC(soloFacil));
+        ServicioJuego servicioSinMedia = JuegoAhorcado.conDiccionario(soloFacil);
         assertThrows(IllegalStateException.class, servicioSinMedia::nuevaPartida);
 
         assertThrows(IllegalArgumentException.class, () -> new IniciarPartidaUC(null));
         IniciarPartidaUC uc = new IniciarPartidaUC(soloFacil);
         assertThrows(IllegalArgumentException.class, () -> uc.ejecutar(null));
-        assertThrows(IllegalArgumentException.class,
-                () -> new JuegoAhorcado(new ConfigurarDificultadUC(), null));
+        assertThrows(IllegalArgumentException.class, () -> JuegoAhorcado.conDiccionario(null));
 
         Repositorio<EntradaDiccionario, String> repoConError = new Repositorio<>() {
             @Override
