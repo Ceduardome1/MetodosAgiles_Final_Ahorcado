@@ -103,7 +103,7 @@ class PantallaDificultadTest {
         assertThrows(IllegalStateException.class, nada::getSemilla);
         assertThrows(IllegalStateException.class, () -> nada.setSemilla(1L));
         assertThrows(IllegalStateException.class, () -> nada.guardarPuntuacion("x"));
-        assertThrows(IllegalStateException.class, nada::top10);
+        assertThrows(IllegalStateException.class, nada::obtenerTop10);
     }
 
     @Test
