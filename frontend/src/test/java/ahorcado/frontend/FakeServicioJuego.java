@@ -88,8 +88,8 @@ class FakeServicioJuego implements ServicioJuego {
                 completa = false;
             }
         }
-        EstadoJuego estado = completa ? EstadoJuego.VICTORIA
-                : restantes == 0 ? EstadoJuego.DERROTA : EstadoJuego.EN_CURSO;
+        EstadoJuego estado = completa ? EstadoJuego.GANADA
+                : restantes == 0 ? EstadoJuego.PERDIDA : EstadoJuego.EN_CURSO;
         return new VistaPartida(progreso.toString(), restantes, dificultad.getIntentos(),
                 new ArrayList<>(usadas), estado, dificultad,
                 estado == EstadoJuego.EN_CURSO ? "" : palabra);
@@ -131,7 +131,7 @@ class FakeServicioJuego implements ServicioJuego {
             throw new IOException("disco lleno");
         }
         VistaPartida vista = vistaActual();
-        boolean gano = vista.estado() == EstadoJuego.VICTORIA;
+        boolean gano = vista.estado() == EstadoJuego.GANADA;
         guardadas.add(new Puntuacion(nombre, palabra, dificultad, vista.fallos(), gano, gano ? 100 : 0));
     }
 
@@ -143,3 +143,4 @@ class FakeServicioJuego implements ServicioJuego {
         return new ArrayList<>(guardadas);
     }
 }
+

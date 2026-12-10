@@ -81,3 +81,4 @@ public record VistaPartida(
         return estado != EstadoJuego.EN_CURSO;
     }
 }
+

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dtos.Dificultad;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -38,10 +39,21 @@ class DibujoAhorcadoTest {
     }
 
     @Test
-    @DisplayName("CP-14: el primer fallo ya muestra la cabeza")
+    @DisplayName("CP-14: en Dificil (5 intentos), 1 fallo avanza de horca vacia a cabeza dibujada")
+    void cp14DificilUnFalloDibujaCabeza() {
+        String[] lineas = DibujoAhorcado.dibujar(1, 5).split("\n");
+
+        assertEquals(0, DibujoAhorcado.etapa(0, 5));
+        assertEquals(1, DibujoAhorcado.etapa(1, 5));
+        assertEquals("  O   |", lineas[2]);
+        assertEquals("      |", lineas[3]);
+    }
+
+    @Test
+    @DisplayName("CP-14: en cualquier dificultad el primer fallo ya muestra la cabeza")
     void cp14PrimerFalloMuestraCabeza() {
         assertTrue(DibujoAhorcado.dibujar(1, 10).contains("O"));
-        assertTrue(DibujoAhorcado.dibujar(1, 5).contains("O"));
+        assertTrue(DibujoAhorcado.dibujar(1, 7).contains("O"));
     }
 
     @Test
@@ -74,6 +86,19 @@ class DibujoAhorcadoTest {
     @DisplayName("Intentos maximos invalidos lanzan excepcion")
     void maximosInvalidos() {
         assertThrows(IllegalArgumentException.class, () -> DibujoAhorcado.dibujar(0, 0));
+    }
+
+    @Test
+    @DisplayName("La pantalla de partida muestra la horca vacia al inicio y el muñeco completo al perder")
+    void pantallaDePartidaMuestraDibujo() {
+        FakeServicioJuego servicio = new FakeServicioJuego("CASA");
+        servicio.setDificultad(Dificultad.DIFICIL);
+        Pantallas pantalla = new Pantallas("B\nD\nE\nF\nG\n");
+        new PantallaPartida(pantalla.consola(), servicio).jugar();
+
+        assertTrue(pantalla.salida().contains("  +---+"));
+        assertTrue(pantalla.salida().contains(" /|\\  |"));
+        assertTrue(pantalla.salida().contains(" / \\  |"));
     }
 
     @Test
