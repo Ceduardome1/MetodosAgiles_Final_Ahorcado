@@ -2,6 +2,7 @@ package dominio;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -15,7 +16,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Pruebas unitarias de dominio para {@link EntradaDiccionario}, {@link PalabraOculta}
- * y {@link EstadoPartida} (US-02: CP-04 y CP-05).
+ * y {@link EstadoPartida} (US-02 y US-03: CP-04 a CP-09).
  */
 class PalabraOcultaYEstadoPartidaTest {
 
@@ -41,6 +42,29 @@ class PalabraOcultaYEstadoPartidaTest {
         assertEquals(0, frase.aciertos());
         assertEquals(6, frase.longitudLetras());
         assertFalse(frase.estaCompleta());
+    }
+
+    @Test
+    @DisplayName("CP-06 y CP-07: PalabraOculta revela todas las posiciones de forma inmutable")
+    void palabraOcultaRevelaPosicionesDeFormaInmutable() {
+        PalabraOculta original = new PalabraOculta("CASA");
+
+        assertTrue(original.contieneLetra('a'));
+        assertFalse(original.contieneLetra('z'));
+
+        PalabraOculta revelada = original.revelarLetra('a');
+        assertEquals("_ _ _ _", original.progreso());
+        assertEquals("_ A _ A", revelada.progreso());
+        assertEquals(2, revelada.aciertos());
+        assertFalse(revelada.estaCompleta());
+
+        assertSame(revelada, revelada.revelarLetra('A'));
+        assertSame(revelada, revelada.revelarLetra('Z'));
+
+        PalabraOculta completa = revelada.revelarLetra('c').revelarLetra('s');
+        assertEquals("C A S A", completa.progreso());
+        assertEquals(4, completa.aciertos());
+        assertTrue(completa.estaCompleta());
     }
 
     @Test
@@ -77,6 +101,31 @@ class PalabraOcultaYEstadoPartidaTest {
         assertEquals(Dificultad.MEDIA, vista.dificultad());
         assertEquals("", vista.palabraSecreta());
         assertEquals(0, vista.puntaje());
+    }
+
+    @Test
+    @DisplayName("CP-06 a CP-08: EstadoPartida registra aciertos y fallos inmutablemente y valida estado")
+    void estadoPartidaRegistraAciertosYFallos() {
+        EstadoPartida inicial = EstadoPartida.iniciar(new PalabraOculta("CASA"), Dificultad.MEDIA);
+
+        EstadoPartida trasAcierto = inicial.registrarAcierto('a');
+        assertFalse(inicial.yaFueUsada('A'));
+        assertTrue(trasAcierto.yaFueUsada('a'));
+        assertEquals("_ A _ A", trasAcierto.aVistaPartida().progreso());
+        assertEquals(7, trasAcierto.intentosRestantes());
+        assertEquals(List.of('A'), trasAcierto.letrasUsadas());
+        assertTrue(trasAcierto.letrasFalladas().isEmpty());
+
+        EstadoPartida trasFallo = trasAcierto.registrarFallo('z');
+        assertTrue(trasFallo.yaFueUsada('Z'));
+        assertEquals(6, trasFallo.intentosRestantes());
+        assertEquals(List.of('A', 'Z'), trasFallo.letrasUsadas());
+        assertEquals(List.of('Z'), trasFallo.letrasFalladas());
+
+        EstadoPartida terminada = new EstadoPartida(
+                new PalabraOculta("SOL"), Dificultad.DIFICIL, 0, List.of(), List.of(), EstadoJuego.PERDIDA, 0);
+        assertThrows(IllegalStateException.class, () -> terminada.registrarAcierto('S'));
+        assertThrows(IllegalStateException.class, () -> terminada.registrarFallo('Z'));
     }
 
     @Test

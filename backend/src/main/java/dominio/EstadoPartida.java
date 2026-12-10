@@ -3,10 +3,11 @@ package dominio;
 import dtos.Dificultad;
 import dtos.EstadoJuego;
 import dtos.VistaPartida;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Estado inmutable de una partida del juego del Ahorcado (US-02).
+ * Estado inmutable de una partida del juego del Ahorcado (US-02, US-03).
  *
  * @param palabraOculta entidad de palabra secreta y mascara actual
  * @param dificultad dificultad activa con la que inicio la partida
@@ -66,6 +67,61 @@ public record EstadoPartida(
     }
 
     /**
+     * Verifica si una letra ya fue intentada previamente en la partida (insensible a mayusculas).
+     *
+     * @param letra caracter a comprobar
+     * @return {@code true} si la letra ya figura en {@code letrasUsadas}
+     */
+    public boolean yaFueUsada(char letra) {
+        return letrasUsadas.contains(Character.toUpperCase(letra));
+    }
+
+    /**
+     * Registra un acierto revelando todas las posiciones coincidentes de la letra sin descontar intentos.
+     *
+     * @param letra caracter acertado
+     * @return nuevo estado inmutable con la mascara y el historial actualizados
+     * @throws IllegalStateException si la partida no se encuentra {@link EstadoJuego#EN_CURSO}
+     */
+    public EstadoPartida registrarAcierto(char letra) {
+        validarEnCurso();
+        char letraMayuscula = Character.toUpperCase(letra);
+        PalabraOculta palabraActualizada = palabraOculta.revelarLetra(letraMayuscula);
+        List<Character> nuevasUsadas = agregarCaracter(letrasUsadas, letraMayuscula);
+        return new EstadoPartida(
+                palabraActualizada,
+                dificultad,
+                intentosRestantes,
+                nuevasUsadas,
+                letrasFalladas,
+                estado,
+                puntaje);
+    }
+
+    /**
+     * Registra un fallo agregando la letra a usadas y descartadas y decrementando en 1 los intentos restantes.
+     *
+     * @param letra caracter fallado
+     * @return nuevo estado inmutable con los intentos decrementados y el descarte registrado
+     * @throws IllegalStateException si la partida no se encuentra {@link EstadoJuego#EN_CURSO}
+     */
+    public EstadoPartida registrarFallo(char letra) {
+        validarEnCurso();
+        char letraMayuscula = Character.toUpperCase(letra);
+        int nuevosIntentos = Math.max(0, intentosRestantes - 1);
+        List<Character> nuevasUsadas = agregarCaracter(letrasUsadas, letraMayuscula);
+        List<Character> nuevasFalladas = agregarCaracter(letrasFalladas, letraMayuscula);
+        return new EstadoPartida(
+                palabraOculta,
+                dificultad,
+                nuevosIntentos,
+                nuevasUsadas,
+                nuevasFalladas,
+                estado,
+                puntaje);
+    }
+
+    /**
      * Proyecta el estado de dominio al DTO inmutable {@link VistaPartida}, manteniendo
      * {@code palabraSecreta} vacia mientras el estado sea {@link EstadoJuego#EN_CURSO}.
      *
@@ -84,6 +140,18 @@ public record EstadoPartida(
                 dificultad,
                 palabraVisible,
                 puntaje);
+    }
+
+    private void validarEnCurso() {
+        if (estado != EstadoJuego.EN_CURSO) {
+            throw new IllegalStateException("No se pueden registrar intentos cuando la partida ya termino");
+        }
+    }
+
+    private static List<Character> agregarCaracter(List<Character> origen, char letra) {
+        List<Character> copia = new ArrayList<>(origen);
+        copia.add(letra);
+        return List.copyOf(copia);
     }
 
     private static void validarNoNulo(Object valor, String nombre) {
