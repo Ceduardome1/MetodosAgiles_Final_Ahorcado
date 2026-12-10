@@ -103,13 +103,13 @@ public final class MenuPrincipal {
                     new PantallaDificultad(consola, servicio).mostrar();
                     break;
                 case PUNTUACIONES:
-                    consola.linea("Disponible próximamente.");
+                    new PantallaPuntuaciones(consola, servicio).mostrar();
                     break;
                 case AYUDA:
                     consola.linea("Disponible próximamente.");
                     break;
                 case CONFIGURACION:
-                    consola.linea("Disponible próximamente.");
+                    new PantallaConfiguracion(consola, servicio).mostrar();
                     break;
                 default:
                     break;
