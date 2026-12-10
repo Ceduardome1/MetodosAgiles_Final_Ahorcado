@@ -44,6 +44,7 @@ public final class PantallaPartida {
 
     private void mostrarEstado(VistaPartida vista) {
         consola.linea();
+        consola.imprimir(DibujoAhorcado.dibujar(vista.fallos(), vista.intentosMaximos()));
         consola.linea("Palabra: " + vista.progreso());
         consola.linea("Intentos: " + vista.intentosRestantes() + " / " + vista.intentosMaximos());
         consola.linea("Letras usadas: " + letrasUsadas(vista));
