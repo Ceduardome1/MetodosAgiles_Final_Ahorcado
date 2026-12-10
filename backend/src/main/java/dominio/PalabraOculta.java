@@ -3,7 +3,7 @@ package dominio;
 import java.util.Locale;
 
 /**
- * Entidad inmutable de dominio que modela la palabra secreta y su mascara de progreso (US-02).
+ * Entidad inmutable de dominio que modela la palabra secreta y su mascara de progreso (US-02, US-03).
  *
  * <p>Cada letra alfabetica inicia oculta como {@code '_'}, mientras que los espacios y otros
  * caracteres no alfabeticos se muestran visibles sin enmascarar.</p>
@@ -31,6 +31,11 @@ public final class PalabraOculta {
         this.reveladas = new boolean[limpia.length()];
     }
 
+    private PalabraOculta(String textoOriginal, boolean[] reveladas) {
+        this.textoOriginal = textoOriginal;
+        this.reveladas = reveladas.clone();
+    }
+
     private static boolean contieneAlMenosUnaLetra(String texto) {
         for (int i = 0; i < texto.length(); i++) {
             if (Character.isLetter(texto.charAt(i))) {
@@ -47,6 +52,45 @@ public final class PalabraOculta {
      */
     public String textoOriginal() {
         return textoOriginal;
+    }
+
+    /**
+     * Indica si la palabra secreta contiene al menos una ocurrencia de la letra indicada
+     * (comparacion insensible a mayusculas y minusculas).
+     *
+     * @param letra caracter alfabetico a consultar
+     * @return {@code true} si la letra aparece en la palabra
+     */
+    public boolean contieneLetra(char letra) {
+        char objetivo = Character.toUpperCase(letra);
+        for (int i = 0; i < textoOriginal.length(); i++) {
+            if (textoOriginal.charAt(i) == objetivo) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Devuelve una nueva instancia inmutable con todas las ocurrencias de la letra reveladas.
+     *
+     * @param letra caracter alfabetico a revelar (insensible a mayusculas y minusculas)
+     * @return nueva instancia con las posiciones coincidentes reveladas, o {@code this} si no hay cambios
+     */
+    public PalabraOculta revelarLetra(char letra) {
+        char objetivo = Character.toUpperCase(letra);
+        boolean[] nuevasReveladas = reveladas.clone();
+        boolean huboCambio = false;
+        for (int i = 0; i < textoOriginal.length(); i++) {
+            if (textoOriginal.charAt(i) == objetivo && !nuevasReveladas[i]) {
+                nuevasReveladas[i] = true;
+                huboCambio = true;
+            }
+        }
+        if (!huboCambio) {
+            return this;
+        }
+        return new PalabraOculta(textoOriginal, nuevasReveladas);
     }
 
     /**

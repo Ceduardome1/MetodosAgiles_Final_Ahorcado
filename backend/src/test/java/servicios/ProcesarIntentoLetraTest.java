@@ -21,6 +21,7 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import servicios.casosuso.ConfigurarDificultadUC;
 import servicios.casosuso.IniciarPartidaUC;
+import servicios.casosuso.ProcesarIntentoLetraUC;
 import servicios.puertos.Repositorio;
 
 /**
@@ -178,5 +179,21 @@ class ProcesarIntentoLetraTest {
         assertEquals(EstadoJuego.PERDIDA, vista.estado());
         assertEquals(0, vista.intentosRestantes());
         assertEquals(List.of('X', 'Z', 'Q', 'W', 'K'), vista.letrasUsadas());
+    }
+
+    @Test
+    @DisplayName("Validaciones de orquestador: ResultadoProcesamiento y JuegoAhorcado rechazan nulos")
+    void validacionesDeOrquestadorYConstructor() {
+        EstadoPartida estado = EstadoPartida.iniciar(new PalabraOculta("CASA"), Dificultad.MEDIA);
+        assertThrows(IllegalArgumentException.class,
+                () -> new ProcesarIntentoLetraUC.ResultadoProcesamiento(null, ResultadoIntento.ACIERTO));
+        assertThrows(IllegalArgumentException.class,
+                () -> new ProcesarIntentoLetraUC.ResultadoProcesamiento(estado, null));
+
+        Repositorio<EntradaDiccionario, String> repo = new RepositorioDiccionarioMemoria(
+                List.of(new EntradaDiccionario(Dificultad.MEDIA, "CASA")));
+        assertThrows(IllegalArgumentException.class,
+                () -> new JuegoAhorcado(
+                        new ConfigurarDificultadUC(), new IniciarPartidaUC(repo), null, null));
     }
 }
