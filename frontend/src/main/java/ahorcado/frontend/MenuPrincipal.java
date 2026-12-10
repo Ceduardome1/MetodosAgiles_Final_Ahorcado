@@ -106,7 +106,7 @@ public final class MenuPrincipal {
                     new PantallaPuntuaciones(consola, servicio).mostrar();
                     break;
                 case AYUDA:
-                    consola.linea("Disponible próximamente.");
+                    PantallaAyuda.mostrar(consola);
                     break;
                 case CONFIGURACION:
                     new PantallaConfiguracion(consola, servicio).mostrar();
