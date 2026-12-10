@@ -6,13 +6,15 @@ import dominio.EstadoPartida;
 import dominio.PalabraOculta;
 import dtos.Dificultad;
 import java.util.Random;
+import servicios.puertos.GeneradorAleatorio;
 import servicios.puertos.Repositorio;
 
 /**
  * Orquestador del caso de uso US-02: seleccion de palabra segun dificultad e inicio limpio de partida.
  *
  * <p>Delega el filtrado y seleccion aleatoria al orquestador dedicado {@link SeleccionarPalabraUC}
- * (US-07), manteniendo Inversion de Dependencias (DIP) sobre {@link Repositorio}.</p>
+ * (US-07, US-11), manteniendo Inversion de Dependencias (DIP) sobre {@link Repositorio} y
+ * {@link GeneradorAleatorio}.</p>
  */
 public final class IniciarPartidaUC {
 
@@ -66,7 +68,7 @@ public final class IniciarPartidaUC {
 
     /**
      * Selecciona una palabra acorde a la dificultad vigente empleando el generador aleatorio provisto
-     * (preparado para reproducibilidad por semilla en US-11) e inicializa un nuevo {@link EstadoPartida}.
+     * e inicializa un nuevo {@link EstadoPartida}.
      *
      * @param configuracion configuracion vigente de la sesion (no nula)
      * @param generadorAleatorio instancia de {@link Random} para la seleccion (no nula)
@@ -80,6 +82,26 @@ public final class IniciarPartidaUC {
         }
         Dificultad dificultadActiva = configuracion.dificultad();
         EntradaDiccionario seleccionada = seleccionarPalabraUC.ejecutar(dificultadActiva, generadorAleatorio);
+        PalabraOculta palabraOculta = new PalabraOculta(seleccionada.palabra());
+        return EstadoPartida.iniciar(palabraOculta, dificultadActiva);
+    }
+
+    /**
+     * Selecciona una palabra acorde a la dificultad vigente empleando el puerto {@link GeneradorAleatorio}
+     * configurable por semilla (US-11) e inicializa un nuevo {@link EstadoPartida}.
+     *
+     * @param configuracion configuracion vigente de la sesion (no nula)
+     * @param generador puerto de generacion aleatoria configurable por semilla (no nulo)
+     * @return nuevo estado de partida limpio en {@code EN_CURSO}
+     * @throws IllegalArgumentException si {@code configuracion} o {@code generador} son nulos
+     * @throws IllegalStateException si no existen palabras para la dificultad activa o falla la lectura
+     */
+    public EstadoPartida ejecutarConGenerador(ConfiguracionJuego configuracion, GeneradorAleatorio generador) {
+        if (configuracion == null) {
+            throw new IllegalArgumentException("La configuracion no puede ser nula");
+        }
+        Dificultad dificultadActiva = configuracion.dificultad();
+        EntradaDiccionario seleccionada = seleccionarPalabraUC.ejecutarConGenerador(dificultadActiva, generador);
         PalabraOculta palabraOculta = new PalabraOculta(seleccionada.palabra());
         return EstadoPartida.iniciar(palabraOculta, dificultadActiva);
     }

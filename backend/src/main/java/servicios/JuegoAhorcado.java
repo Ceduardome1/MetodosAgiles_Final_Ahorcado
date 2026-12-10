@@ -7,16 +7,17 @@ import dtos.Puntuacion;
 import dtos.ResultadoIntento;
 import dtos.ServicioJuego;
 import dtos.VistaPartida;
+import infraestructura.GeneradorAleatorioSemilla;
 import infraestructura.RepositorioDiccionarioArchivo;
 import java.util.List;
 import java.util.Optional;
-import java.util.Random;
 import servicios.casosuso.ConfigurarDificultadUC;
 import servicios.casosuso.ConfigurarJuegoUC;
 import servicios.casosuso.EvaluarFinPartidaUC;
 import servicios.casosuso.IniciarPartidaUC;
 import servicios.casosuso.ProcesarIntentoLetraUC;
 import servicios.casosuso.SeleccionarPalabraUC;
+import servicios.puertos.GeneradorAleatorio;
 
 /**
  * Fachada SPI de la capa de negocio ({@link ServicioJuego}) descubierta via {@link java.util.ServiceLoader}.
@@ -34,7 +35,7 @@ public class JuegoAhorcado implements ServicioJuego {
     private final IniciarPartidaUC iniciarPartidaUC;
     private final ProcesarIntentoLetraUC procesarIntentoLetraUC;
     private final EvaluarFinPartidaUC evaluarFinPartidaUC;
-    private final Random generadorAleatorio;
+    private final GeneradorAleatorio generadorAleatorio;
     private ConfiguracionJuego configuracion;
     private EstadoPartida partidaActual;
 
@@ -150,14 +151,14 @@ public class JuegoAhorcado implements ServicioJuego {
         this.iniciarPartidaUC = iniciarPartidaUC;
         this.procesarIntentoLetraUC = procesarIntentoLetraUC;
         this.evaluarFinPartidaUC = evaluarFinPartidaUC;
-        this.generadorAleatorio = new Random();
+        this.generadorAleatorio = new GeneradorAleatorioSemilla();
         this.configuracion = ConfiguracionJuego.porDefecto();
         this.partidaActual = partidaInicial;
     }
 
     @Override
     public VistaPartida nuevaPartida() {
-        partidaActual = iniciarPartidaUC.ejecutar(configuracion, generadorAleatorio);
+        partidaActual = iniciarPartidaUC.ejecutarConGenerador(configuracion, generadorAleatorio);
         return partidaActual.aVistaPartida();
     }
 
@@ -200,12 +201,12 @@ public class JuegoAhorcado implements ServicioJuego {
 
     @Override
     public Optional<Long> getSemilla() {
-        throw new UnsupportedOperationException(MENSAJE_NO_IMPLEMENTADO);
+        return configurarJuegoUC.obtenerSemilla(configuracion);
     }
 
     @Override
     public void setSemilla(Long semilla) {
-        throw new UnsupportedOperationException(MENSAJE_NO_IMPLEMENTADO);
+        configuracion = configurarJuegoUC.configurarSemilla(configuracion, semilla, generadorAleatorio);
     }
 
     @Override

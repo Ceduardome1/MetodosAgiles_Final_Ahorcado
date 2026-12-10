@@ -4,12 +4,15 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dominio.ConfiguracionJuego;
 import dtos.Dificultad;
 import dtos.EstadoJuego;
 import dtos.ServicioJuego;
 import dtos.VistaPartida;
+import infraestructura.GeneradorAleatorioSemilla;
 import infraestructura.RepositorioDiccionarioArchivo;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -22,6 +25,8 @@ import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import servicios.casosuso.ConfigurarJuegoUC;
+import servicios.casosuso.IniciarPartidaUC;
 import servicios.casosuso.SeleccionarPalabraUC;
 
 /**
@@ -184,5 +189,39 @@ class SemillaReproducibleTest {
         assertTrue(PALABRAS_MEDIA.containsAll(secuencia42));
         assertTrue(PALABRAS_MEDIA.containsAll(secuencia99999));
         assertNotEquals(secuencia42, secuencia99999);
+    }
+
+    @Test
+    @DisplayName("Dominio, adaptador y orquestadores US-11: validaciones y reinicio de GeneradorAleatorioSemilla")
+    void validacionesAdaptadorDominioYOrquestadores(@TempDir Path tempDir) throws IOException {
+        GeneradorAleatorioSemilla generadorA = new GeneradorAleatorioSemilla(42L);
+        GeneradorAleatorioSemilla generadorB = new GeneradorAleatorioSemilla(42L);
+        assertEquals(Optional.of(42L), generadorA.obtenerSemilla());
+        assertEquals(generadorA.siguienteEntero(100), generadorB.siguienteEntero(100));
+        assertThrows(IllegalArgumentException.class, () -> generadorA.siguienteEntero(0));
+        assertThrows(IllegalArgumentException.class, () -> generadorA.siguienteEntero(-5));
+
+        generadorA.configurarSemilla(null);
+        assertEquals(Optional.empty(), generadorA.obtenerSemilla());
+        int valorAleatorio = generadorA.siguienteEntero(10);
+        assertTrue(valorAleatorio >= 0 && valorAleatorio < 10);
+
+        ConfiguracionJuego conSemillaNula = new ConfiguracionJuego(Dificultad.FACIL, false, null);
+        assertEquals(Optional.empty(), conSemillaNula.semilla());
+        ConfiguracionJuego conSemilla = conSemillaNula.conSemilla(77L);
+        assertEquals(Optional.of(77L), conSemilla.semilla());
+
+        ConfigurarJuegoUC uc = new ConfigurarJuegoUC();
+        assertEquals(Optional.of(77L), uc.obtenerSemilla(uc.configurarSemilla(conSemillaNula, 77L)));
+        assertThrows(IllegalArgumentException.class, () -> uc.configurarSemilla(null, 42L));
+        assertThrows(IllegalArgumentException.class, () -> uc.configurarSemilla(null, 42L, generadorA));
+        assertThrows(IllegalArgumentException.class, () -> uc.configurarSemilla(conSemillaNula, 42L, null));
+        assertThrows(IllegalArgumentException.class, () -> uc.obtenerSemilla(null));
+
+        Path directorio = crearDiccionarioPrueba(tempDir);
+        SeleccionarPalabraUC selector = new SeleccionarPalabraUC(new RepositorioDiccionarioArchivo(directorio));
+        IniciarPartidaUC iniciarUC = IniciarPartidaUC.conSelector(selector);
+        assertThrows(IllegalArgumentException.class, () -> selector.ejecutarConGenerador(Dificultad.MEDIA, null));
+        assertThrows(IllegalArgumentException.class, () -> iniciarUC.ejecutarConGenerador(null, generadorA));
     }
 }

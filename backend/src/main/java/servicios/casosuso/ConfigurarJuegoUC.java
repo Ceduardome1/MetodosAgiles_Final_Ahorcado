@@ -1,10 +1,12 @@
 package servicios.casosuso;
 
 import dominio.ConfiguracionJuego;
+import java.util.Optional;
+import servicios.puertos.GeneradorAleatorio;
 
 /**
- * Orquestador del caso de uso US-08 (y futuras opciones de configuracion):
- * consulta y actualizacion de la normalizacion configurable de acentos.
+ * Orquestador de los casos de uso US-08 y US-11:
+ * consulta y actualizacion de la normalizacion configurable de acentos y de la semilla reproducible.
  */
 public final class ConfigurarJuegoUC {
 
@@ -31,6 +33,52 @@ public final class ConfigurarJuegoUC {
     public boolean estaNormalizacionAcentosActiva(ConfiguracionJuego actual) {
         validarConfiguracion(actual);
         return actual.normalizarAcentos();
+    }
+
+    /**
+     * Actualiza la semilla en la configuracion devolviendo una nueva instancia inmutable (US-11).
+     *
+     * @param actual configuracion vigente (no nula)
+     * @param semilla valor numerico determinista, o {@code null} para modo aleatorio estandar
+     * @return nueva configuracion con la semilla actualizada
+     * @throws IllegalArgumentException si {@code actual} es nula
+     */
+    public ConfiguracionJuego configurarSemilla(ConfiguracionJuego actual, Long semilla) {
+        validarConfiguracion(actual);
+        return actual.conSemilla(semilla);
+    }
+
+    /**
+     * Actualiza la semilla en la configuracion y reinicia el generador aleatorio asociado (US-11).
+     *
+     * @param actual configuracion vigente (no nula)
+     * @param semilla valor numerico determinista, o {@code null} para modo aleatorio estandar
+     * @param generador puerto de generacion aleatoria a reconfigurar (no nulo)
+     * @return nueva configuracion con la semilla actualizada
+     * @throws IllegalArgumentException si {@code actual} o {@code generador} son nulos
+     */
+    public ConfiguracionJuego configurarSemilla(
+            ConfiguracionJuego actual,
+            Long semilla,
+            GeneradorAleatorio generador) {
+        validarConfiguracion(actual);
+        if (generador == null) {
+            throw new IllegalArgumentException("El generador aleatorio no puede ser nulo");
+        }
+        generador.configurarSemilla(semilla);
+        return actual.conSemilla(semilla);
+    }
+
+    /**
+     * Consulta la semilla vigente en la configuracion de juego (US-11).
+     *
+     * @param actual configuracion vigente (no nula)
+     * @return semilla configurada o {@link Optional#empty()} en modo aleatorio estandar
+     * @throws IllegalArgumentException si {@code actual} es nula
+     */
+    public Optional<Long> obtenerSemilla(ConfiguracionJuego actual) {
+        validarConfiguracion(actual);
+        return actual.semilla();
     }
 
     private static void validarConfiguracion(ConfiguracionJuego actual) {
