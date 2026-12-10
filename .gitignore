@@ -20,3 +20,5 @@ Thumbs.db
 # Datos locales del juego
 data/puntuaciones.csv
 puntuaciones.csv
+
+AGENTS.md
