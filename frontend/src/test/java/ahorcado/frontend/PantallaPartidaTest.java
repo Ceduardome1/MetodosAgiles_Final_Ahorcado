@@ -83,7 +83,8 @@ class PantallaPartidaTest {
     @Test
     @DisplayName("Con la partida en curso no hay mensaje de fin")
     void sinFinEnCurso() {
-        VistaPartida enCurso = new VistaPartida("_ _", 7, 7, List.of(), EstadoJuego.EN_CURSO, Dificultad.MEDIA, "");
+        VistaPartida enCurso = new VistaPartida("_ _", 7, 7, 0, List.of(), List.of(),
+                EstadoJuego.EN_CURSO, Dificultad.MEDIA, "", 0);
 
         assertEquals("La partida sigue en curso.", MensajesPartida.deFin(enCurso));
     }

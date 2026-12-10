@@ -69,12 +69,12 @@ public final class ServicioNoDisponible implements ServicioJuego {
     }
 
     @Override
-    public void guardarPuntuacion(String nombre) {
+    public Puntuacion guardarPuntuacion(String nombre) {
         throw noDisponible();
     }
 
     @Override
-    public List<Puntuacion> top10() {
+    public List<Puntuacion> obtenerTop10() {
         throw noDisponible();
     }
 }

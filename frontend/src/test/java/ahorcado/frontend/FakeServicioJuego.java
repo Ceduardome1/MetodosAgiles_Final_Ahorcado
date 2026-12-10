@@ -77,12 +77,14 @@ class FakeServicioJuego implements ServicioJuego {
     public VistaPartida vistaActual() {
         StringBuilder progreso = new StringBuilder();
         boolean completa = true;
+        int aciertos = 0;
         for (char letra : palabra.toCharArray()) {
             if (progreso.length() > 0) {
                 progreso.append(' ');
             }
             if (usadas.contains(letra)) {
                 progreso.append(letra);
+                aciertos++;
             } else {
                 progreso.append('_');
                 completa = false;
@@ -90,9 +92,15 @@ class FakeServicioJuego implements ServicioJuego {
         }
         EstadoJuego estado = completa ? EstadoJuego.GANADA
                 : restantes == 0 ? EstadoJuego.PERDIDA : EstadoJuego.EN_CURSO;
-        return new VistaPartida(progreso.toString(), restantes, dificultad.getIntentos(),
-                new ArrayList<>(usadas), estado, dificultad,
-                estado == EstadoJuego.EN_CURSO ? "" : palabra);
+        List<Character> falladas = new ArrayList<>();
+        for (Character letra : usadas) {
+            if (palabra.indexOf(letra) < 0) {
+                falladas.add(letra);
+            }
+        }
+        return new VistaPartida(progreso.toString(), restantes, dificultad.getIntentos(), aciertos,
+                new ArrayList<>(usadas), falladas, estado, dificultad,
+                estado == EstadoJuego.EN_CURSO ? "" : palabra, estado == EstadoJuego.GANADA ? 100 : 0);
     }
 
     @Override
@@ -126,21 +134,24 @@ class FakeServicioJuego implements ServicioJuego {
     }
 
     @Override
-    public void guardarPuntuacion(String nombre) throws IOException {
+    public Puntuacion guardarPuntuacion(String nombre) throws IOException {
         if (fallarArchivo) {
             throw new IOException("disco lleno");
         }
         VistaPartida vista = vistaActual();
-        boolean gano = vista.estado() == EstadoJuego.GANADA;
-        guardadas.add(new Puntuacion(nombre, palabra, dificultad, vista.fallos(), gano, gano ? 100 : 0));
+        if (vista.estado() != EstadoJuego.GANADA) {
+            throw new IllegalStateException("Solo se guardan partidas ganadas");
+        }
+        Puntuacion registro = new Puntuacion(nombre, palabra, dificultad, vista.intentosRestantes(), vista.puntaje());
+        guardadas.add(registro);
+        return registro;
     }
 
     @Override
-    public List<Puntuacion> top10() throws IOException {
+    public List<Puntuacion> obtenerTop10() throws IOException {
         if (fallarArchivo) {
             throw new IOException("archivo dañado");
         }
         return new ArrayList<>(guardadas);
     }
 }
-
