@@ -68,3 +68,18 @@
      * La capa `dominio.*` permanece 100 % libre de `java.io`.
      * Los orquestadores de casos de uso (`servicios.casosuso.*`) dependen **exclusivamente** de la abstracción `servicios.puertos.Repositorio<T, I>`.
      * La capa `infraestructura.*` provee las implementaciones concretas de dicha interfaz sobre archivos UTF-8 (`RepositorioDiccionarioArchivo`, `RepositorioPuntuacionesCsv`), inyectadas por constructor para facilitar pruebas unitarias aisladas con `@TempDir`.
+
+---
+
+## ADR-05: Flujo de Integración de Ramas en `main` Local y Publicación vía Fork y PR
+
+* **Fecha:** 2026-12-09
+* **Estado:** Aprobada
+* **Contexto:** El desarrollo del módulo `backend` se realiza desde un fork (`rem`: `Ceduardome1/MetodosAgiles_Final_Ahorcado`) y se integra al repositorio principal (`JEAR1904/MetodosAgiles_Final_Ahorcado`) mediante Pull Requests desde `Ceduardome1:main` hacia `JEAR1904:main`. Al haberse desarrollado múltiples historias encadenadas (`feature/us-06-dificultad`, `feature/us-02-inicio-partida`, `feature/us-03-letras`) sin fusionarlas previamente en el `main` local, las funcionalidades quedaron aisladas fuera de `main`, generando desfase al intentar publicar cambios hacia el fork y el PR.
+* **Decisión:**
+  1. **Rama por historia desde `main` local:** Cada historia de usuario (`US-XX`) se implementa en su propia rama `feature/us-XX-nombre` creada a partir de `main` local actualizado, respetando el ciclo TDD (`test:` $\rightarrow$ `feat:`).
+  2. **Integración obligatoria al `main` local al concluir cada historia:** Una vez implementada y verificada la rama `feature/us-XX-nombre`, debe fusionarse obligatoriamente en `main` local mediante `git merge --no-ff feature/us-XX-nombre` antes de cerrar la tarea o comenzar la siguiente historia. Esto preserva el historial de cada rama y mantiene `main` como primer padre (`--first-parent`).
+  3. **Prohibición de ramas terminadas huérfanas:** Antes de dar por concluido cualquier ciclo local, se verifica con `git branch --no-merged main` que no quede ninguna rama implementada fuera de `main` local y se ejecuta `mvn -B verify` desde `main`.
+  4. **Publicación controlada hacia el Fork y Pull Request:** Se mantiene el candado de seguridad local (sin `git push` ni `gh pr create` automáticos). Cuando el desarrollador revise y apruebe su `main` local (o autorice explícitamente al agente), el orden obligatorio de publicación es:
+     1. Subir `main` local al fork: `git push rem main`.
+     2. Abrir o actualizar el Pull Request desde `Ceduardome1:main` hacia `JEAR1904:main` vinculando los sub-issues cerrados (`Closes #ID`).
