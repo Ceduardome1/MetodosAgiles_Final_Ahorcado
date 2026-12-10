@@ -9,11 +9,14 @@ import dtos.ServicioJuego;
 import dtos.VistaPartida;
 import infraestructura.GeneradorAleatorioSemilla;
 import infraestructura.RepositorioDiccionarioArchivo;
+import infraestructura.RepositorioPuntuacionesCsv;
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import servicios.casosuso.ConfigurarDificultadUC;
 import servicios.casosuso.ConfigurarJuegoUC;
 import servicios.casosuso.EvaluarFinPartidaUC;
+import servicios.casosuso.GestionarPuntuacionesUC;
 import servicios.casosuso.IniciarPartidaUC;
 import servicios.casosuso.ProcesarIntentoLetraUC;
 import servicios.casosuso.SeleccionarPalabraUC;
@@ -27,14 +30,12 @@ import servicios.puertos.GeneradorAleatorio;
  */
 public class JuegoAhorcado implements ServicioJuego {
 
-    private static final String MENSAJE_NO_IMPLEMENTADO =
-            "Operacion pendiente de implementacion en historias posteriores";
-
     private final ConfigurarDificultadUC configurarDificultadUC;
     private final ConfigurarJuegoUC configurarJuegoUC;
     private final IniciarPartidaUC iniciarPartidaUC;
     private final ProcesarIntentoLetraUC procesarIntentoLetraUC;
     private final EvaluarFinPartidaUC evaluarFinPartidaUC;
+    private final GestionarPuntuacionesUC gestionarPuntuacionesUC;
     private final GeneradorAleatorio generadorAleatorio;
     private ConfiguracionJuego configuracion;
     private EstadoPartida partidaActual;
@@ -43,56 +44,78 @@ public class JuegoAhorcado implements ServicioJuego {
      * Constructor publico sin parametros requerido por {@link java.util.ServiceLoader}.
      */
     public JuegoAhorcado() {
-        this(
+        this(new Dependencias(
                 new ConfigurarDificultadUC(),
                 new ConfigurarJuegoUC(),
-                IniciarPartidaUC.conSelector(new SeleccionarPalabraUC(new RepositorioDiccionarioArchivo())),
+                iniciarPartidaPorDefecto(),
                 new ProcesarIntentoLetraUC(),
                 new EvaluarFinPartidaUC(),
-                null);
+                puntuacionesPorDefecto()), null);
     }
 
     JuegoAhorcado(ConfigurarDificultadUC configurarDificultadUC) {
-        this(
+        this(new Dependencias(
                 configurarDificultadUC,
                 new ConfigurarJuegoUC(),
-                IniciarPartidaUC.conSelector(new SeleccionarPalabraUC(new RepositorioDiccionarioArchivo())),
+                iniciarPartidaPorDefecto(),
                 new ProcesarIntentoLetraUC(),
                 new EvaluarFinPartidaUC(),
-                null);
+                puntuacionesPorDefecto()), null);
     }
 
     static JuegoAhorcado conSelector(SeleccionarPalabraUC seleccionarPalabraUC) {
-        return new JuegoAhorcado(
+        return new JuegoAhorcado(new Dependencias(
                 new ConfigurarDificultadUC(),
                 new ConfigurarJuegoUC(),
                 IniciarPartidaUC.conSelector(seleccionarPalabraUC),
                 new ProcesarIntentoLetraUC(),
                 new EvaluarFinPartidaUC(),
-                null);
+                puntuacionesPorDefecto()), null);
+    }
+
+    static JuegoAhorcado conPuntuaciones(GestionarPuntuacionesUC gestionarPuntuacionesUC) {
+        return new JuegoAhorcado(new Dependencias(
+                new ConfigurarDificultadUC(),
+                new ConfigurarJuegoUC(),
+                iniciarPartidaPorDefecto(),
+                new ProcesarIntentoLetraUC(),
+                new EvaluarFinPartidaUC(),
+                gestionarPuntuacionesUC), null);
+    }
+
+    static JuegoAhorcado conDependencias(
+            IniciarPartidaUC iniciarPartidaUC,
+            GestionarPuntuacionesUC gestionarPuntuacionesUC) {
+        return new JuegoAhorcado(new Dependencias(
+                new ConfigurarDificultadUC(),
+                new ConfigurarJuegoUC(),
+                iniciarPartidaUC,
+                new ProcesarIntentoLetraUC(),
+                new EvaluarFinPartidaUC(),
+                gestionarPuntuacionesUC), null);
     }
 
     JuegoAhorcado(ConfigurarDificultadUC configurarDificultadUC, IniciarPartidaUC iniciarPartidaUC) {
-        this(
+        this(new Dependencias(
                 configurarDificultadUC,
                 new ConfigurarJuegoUC(),
                 iniciarPartidaUC,
                 new ProcesarIntentoLetraUC(),
                 new EvaluarFinPartidaUC(),
-                null);
+                puntuacionesPorDefecto()), null);
     }
 
     JuegoAhorcado(
             ConfigurarDificultadUC configurarDificultadUC,
             IniciarPartidaUC iniciarPartidaUC,
             EstadoPartida partidaInicial) {
-        this(
+        this(new Dependencias(
                 configurarDificultadUC,
                 new ConfigurarJuegoUC(),
                 iniciarPartidaUC,
                 new ProcesarIntentoLetraUC(),
                 new EvaluarFinPartidaUC(),
-                partidaInicial);
+                puntuacionesPorDefecto()), partidaInicial);
     }
 
     JuegoAhorcado(
@@ -100,13 +123,13 @@ public class JuegoAhorcado implements ServicioJuego {
             IniciarPartidaUC iniciarPartidaUC,
             ProcesarIntentoLetraUC procesarIntentoLetraUC,
             EstadoPartida partidaInicial) {
-        this(
+        this(new Dependencias(
                 configurarDificultadUC,
                 new ConfigurarJuegoUC(),
                 iniciarPartidaUC,
                 procesarIntentoLetraUC,
                 new EvaluarFinPartidaUC(),
-                partidaInicial);
+                puntuacionesPorDefecto()), partidaInicial);
     }
 
     JuegoAhorcado(
@@ -115,13 +138,13 @@ public class JuegoAhorcado implements ServicioJuego {
             ProcesarIntentoLetraUC procesarIntentoLetraUC,
             EvaluarFinPartidaUC evaluarFinPartidaUC,
             EstadoPartida partidaInicial) {
-        this(
+        this(new Dependencias(
                 configurarDificultadUC,
                 new ConfigurarJuegoUC(),
                 iniciarPartidaUC,
                 procesarIntentoLetraUC,
                 evaluarFinPartidaUC,
-                partidaInicial);
+                puntuacionesPorDefecto()), partidaInicial);
     }
 
     JuegoAhorcado(
@@ -131,29 +154,33 @@ public class JuegoAhorcado implements ServicioJuego {
             ProcesarIntentoLetraUC procesarIntentoLetraUC,
             EvaluarFinPartidaUC evaluarFinPartidaUC,
             EstadoPartida partidaInicial) {
-        if (configurarDificultadUC == null) {
-            throw new IllegalArgumentException("configurarDificultadUC no puede ser nulo");
-        }
-        if (configurarJuegoUC == null) {
-            throw new IllegalArgumentException("configurarJuegoUC no puede ser nulo");
-        }
-        if (iniciarPartidaUC == null) {
-            throw new IllegalArgumentException("iniciarPartidaUC no puede ser nulo");
-        }
-        if (procesarIntentoLetraUC == null) {
-            throw new IllegalArgumentException("procesarIntentoLetraUC no puede ser nulo");
-        }
-        if (evaluarFinPartidaUC == null) {
-            throw new IllegalArgumentException("evaluarFinPartidaUC no puede ser nulo");
-        }
-        this.configurarDificultadUC = configurarDificultadUC;
-        this.configurarJuegoUC = configurarJuegoUC;
-        this.iniciarPartidaUC = iniciarPartidaUC;
-        this.procesarIntentoLetraUC = procesarIntentoLetraUC;
-        this.evaluarFinPartidaUC = evaluarFinPartidaUC;
+        this(new Dependencias(
+                configurarDificultadUC,
+                configurarJuegoUC,
+                iniciarPartidaUC,
+                procesarIntentoLetraUC,
+                evaluarFinPartidaUC,
+                puntuacionesPorDefecto()), partidaInicial);
+    }
+
+    private JuegoAhorcado(Dependencias dependencias, EstadoPartida partidaInicial) {
+        this.configurarDificultadUC = dependencias.configurarDificultadUC();
+        this.configurarJuegoUC = dependencias.configurarJuegoUC();
+        this.iniciarPartidaUC = dependencias.iniciarPartidaUC();
+        this.procesarIntentoLetraUC = dependencias.procesarIntentoLetraUC();
+        this.evaluarFinPartidaUC = dependencias.evaluarFinPartidaUC();
+        this.gestionarPuntuacionesUC = dependencias.gestionarPuntuacionesUC();
         this.generadorAleatorio = new GeneradorAleatorioSemilla();
         this.configuracion = ConfiguracionJuego.porDefecto();
         this.partidaActual = partidaInicial;
+    }
+
+    private static IniciarPartidaUC iniciarPartidaPorDefecto() {
+        return IniciarPartidaUC.conSelector(new SeleccionarPalabraUC(new RepositorioDiccionarioArchivo()));
+    }
+
+    private static GestionarPuntuacionesUC puntuacionesPorDefecto() {
+        return new GestionarPuntuacionesUC(new RepositorioPuntuacionesCsv());
     }
 
     @Override
@@ -210,12 +237,36 @@ public class JuegoAhorcado implements ServicioJuego {
     }
 
     @Override
-    public Puntuacion guardarPuntuacion(String nombre) {
-        throw new UnsupportedOperationException(MENSAJE_NO_IMPLEMENTADO);
+    public Puntuacion guardarPuntuacion(String nombre) throws IOException {
+        return gestionarPuntuacionesUC.guardar(partidaActual, nombre);
     }
 
     @Override
-    public List<Puntuacion> obtenerTop10() {
-        throw new UnsupportedOperationException(MENSAJE_NO_IMPLEMENTADO);
+    public List<Puntuacion> obtenerTop10() throws IOException {
+        return gestionarPuntuacionesUC.obtenerTop10();
+    }
+
+    private record Dependencias(
+            ConfigurarDificultadUC configurarDificultadUC,
+            ConfigurarJuegoUC configurarJuegoUC,
+            IniciarPartidaUC iniciarPartidaUC,
+            ProcesarIntentoLetraUC procesarIntentoLetraUC,
+            EvaluarFinPartidaUC evaluarFinPartidaUC,
+            GestionarPuntuacionesUC gestionarPuntuacionesUC) {
+
+        private Dependencias {
+            validarNoNulo(configurarDificultadUC, "configurarDificultadUC");
+            validarNoNulo(configurarJuegoUC, "configurarJuegoUC");
+            validarNoNulo(iniciarPartidaUC, "iniciarPartidaUC");
+            validarNoNulo(procesarIntentoLetraUC, "procesarIntentoLetraUC");
+            validarNoNulo(evaluarFinPartidaUC, "evaluarFinPartidaUC");
+            validarNoNulo(gestionarPuntuacionesUC, "gestionarPuntuacionesUC");
+        }
+
+        private static void validarNoNulo(Object valor, String nombre) {
+            if (valor == null) {
+                throw new IllegalArgumentException(nombre + " no puede ser nulo");
+            }
+        }
     }
 }
