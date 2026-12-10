@@ -1,14 +1,21 @@
 package ahorcado.frontend;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dtos.Dificultad;
+import dtos.ServicioJuego;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.PrintStream;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.Enumeration;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -107,8 +114,31 @@ class PantallaDificultadTest {
     }
 
     @Test
+    @DisplayName("Si el backend registro su servicio por SPI, App carga la implementacion real")
+    void appConBackendCargaServicioSpi() {
+        ServicioJuego cargado = App.cargarServicio();
+        assertNotNull(cargado);
+        assertFalse(cargado instanceof ServicioNoDisponible);
+    }
+
+    @Test
     @DisplayName("Si el backend no registro su servicio, App usa el servicio no disponible")
     void appSinBackendUsaServicioNoDisponible() {
-        assertTrue(App.cargarServicio() instanceof ServicioNoDisponible);
+        ClassLoader original = Thread.currentThread().getContextClassLoader();
+        ClassLoader sinProveedorSpi = new ClassLoader(original) {
+            @Override
+            public Enumeration<URL> getResources(String name) throws IOException {
+                if ("META-INF/services/dtos.ServicioJuego".equals(name)) {
+                    return Collections.emptyEnumeration();
+                }
+                return super.getResources(name);
+            }
+        };
+        try {
+            Thread.currentThread().setContextClassLoader(sinProveedorSpi);
+            assertTrue(App.cargarServicio() instanceof ServicioNoDisponible);
+        } finally {
+            Thread.currentThread().setContextClassLoader(original);
+        }
     }
 }

@@ -261,13 +261,54 @@ La ejecución técnica del proyecto se divide por capas arquitectónicas desacop
 
 ---
 
-## 5\. Reglas Obligatorias por Pull Request y Calidad (Lista de Cotejo)
+## 5\. Reglas Obligatorias por Pull Request, Flujo Git/Fork y Calidad
+
+### 5.1 Flujo Obligatorio de Ramas, Integración en `main` Local, Fork y PR
+
+Para evitar que funcionalidades terminadas queden aisladas en ramas `feature/*` sin integrarse antes de subir cambios al fork y abrir el Pull Request (`Ceduardome1:main` $\rightarrow$ `JEAR1904:main`), cada historia de usuario en `backend` debe seguir estrictamente este ciclo completo:
+
+1. **Partir de `main` local limpio y actualizado:**
+   ```bash
+   git checkout main
+   git status
+   git checkout -b feature/us-XX-nombre
+   ```
+2. **Desarrollar la historia con disciplina TDD en la rama aislada:**
+   * Commit 1 (Rojo): `test(us-XX): ...` con las pruebas unitarias correspondientes.
+   * Commit 2 (Verde + Refactor): `feat(us-XX): ...` con la implementación que pasa las pruebas y cumple Checkstyle, SpotBugs y JaCoCo.
+   * Validar la rama localmente con `mvn -B -pl backend verify` (o `mvn -B verify`).
+3. **Fusionar obligatoriamente la rama terminada en `main` local (`--no-ff`):**
+   * Al terminar una historia —**antes** de iniciar la siguiente o dar por concluida la entrega— integrarla siempre en `main` local conservando la trazabilidad de la rama:
+     ```bash
+     git checkout main
+     git merge --no-ff feature/us-XX-nombre -m "Merge branch 'feature/us-XX-nombre' into main"
+     ```
+   * **Nunca acumular ramas `feature/us-XX-*` concluidas sin fusionar en `main` local.**
+4. **Auditoría local previa a la publicación:**
+   * Comprobar que ninguna rama terminada quedó sin integrar:
+     ```bash
+     git branch --no-merged main
+     ```
+     *(Debe estar vacío para todas las historias implementadas.)*
+   * Ejecutar la verificación completa del proyecto sobre `main` local:
+     ```bash
+     mvn -B verify
+     ```
+5. **Publicación controlada al Fork y Pull Request (solo tras revisión y autorización del desarrollador):**
+   * El agente mantiene el candado de seguridad local y **no ejecuta `git push` ni `gh pr create` sin autorización expresa**.
+   * Una vez aprobado el estado de `main` local, publicar en orden:
+     ```bash
+     git push rem main
+     ```
+   * Crear o actualizar el Pull Request desde **`Ceduardome1:main`** hacia **`JEAR1904:main`** incluyendo en la descripción `Closes #ID` por cada sub-issue cubierto.
+
+### 5.2 Lista de Cotejo Obligatoria de Calidad
 
 Cada Pull Request hacia `main` debe cumplir estrictamente las siguientes reglas verificadas en revisión por pares y en el pipeline de GitHub Actions:
 
-1. **Aislamiento por rama:** Una rama `feature/us-XX-nombre` por cada historia de usuario (por ejemplo, `feature/us-02-inicio-partida`, `feature/us-03-letras`).  
-2. **Disciplina TDD:** Realizar primero el commit `test:` con la prueba unitaria fallando (`push`), seguido del commit `feat:` con la implementación que hace pasar la prueba.  
-3. **Verificación local previa al push:** Ejecutar `mvn -B verify` desde la raíz del proyecto asegurando `BUILD SUCCESS` con JDK 17\.  
+1. **Aislamiento por rama e integración en `main` local:** Una rama `feature/us-XX-nombre` por cada historia de usuario, fusionada con `--no-ff` en `main` local al concluir.  
+2. **Disciplina TDD:** Realizar primero el commit `test:` con la prueba unitaria fallando, seguido del commit `feat:` con la implementación que hace pasar la prueba.  
+3. **Verificación local previa al push:** Ejecutar `mvn -B verify` desde la raíz del proyecto asegurando `BUILD SUCCESS` con JDK 17.  
 4. **Cobertura mínima por módulo:** **JaCoCo** exige al menos **70 % de cobertura** tanto en `backend` como en `frontend`.  
 5. **Reglas de estilo Checkstyle:** Sangría de **4 espacios**, uso obligatorio de llaves `{}` en bloques, longitud máxima de **120 caracteres** por línea y prohibición de importaciones con comodín (`import ...*;`).  
 6. **Cierre y trazabilidad en GitHub:** Incluir `Closes #numero` por cada tarea cubierta en la descripción del PR, solicitar revisión del compañero y actualizar a **`0` horas restantes** las tareas en el tablero antes de realizar el *merge*.
