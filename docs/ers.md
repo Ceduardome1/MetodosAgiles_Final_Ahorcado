@@ -40,42 +40,49 @@ El sistema está dividido en dos módulos Maven desacoplados que se comunican ú
   * Mientras `EstadoJuego == EN_CURSO`, `VistaPartida.palabraSecreta` debe permanecer vacía (`""`); solo se revela cuando `EstadoJuego` pasa a `GANADA` o `PERDIDA`.
 
 ### 2.2 Patrón de Diseño: Orquestador por Caso de Uso
-La fachada SPI `servicios.JuegoAhorcado` actúa como punto de entrada único del módulo `backend`, delegando cada caso de uso (Historia de Usuario) a un **orquestador de servicio dedicado** dentro del paquete `servicios.casosuso` (o `application`), apoyado en entidades de dominio puras (`dominio`) e infraestructura de archivos (`infraestructura`):
+La fachada SPI `servicios.JuegoAhorcado` actúa como punto de entrada único del módulo `backend`, delegando cada caso de uso (Historia de Usuario) a un **orquestador de servicio dedicado** dentro del paquete `servicios.casosuso`, desacoplado mediante puertos (`servicios.puertos`) y apoyado en entidades de dominio puras (`dominio`) e infraestructura de archivos y aleatoriedad (`infraestructura`):
 
 ```text
 backend/src/main/
 ├── java/
-│   ├── dtos/                             # Contratos compartidos con Frontend (SPI)
+│   ├── dtos/                                   # Contratos compartidos con Frontend (SPI)
 │   │   ├── Dificultad.java
 │   │   ├── EstadoJuego.java
 │   │   ├── Puntuacion.java
 │   │   ├── ResultadoIntento.java
 │   │   ├── ServicioJuego.java
 │   │   └── VistaPartida.java
-│   ├── dominio/                          # Entidades y reglas puras del juego
-│   │   ├── PalabraOculta.java
-│   │   ├── EstadoPartida.java
+│   ├── dominio/                                # Entidades y reglas puras del juego (sin java.io)
+│   │   ├── CalculadoraPuntaje.java
 │   │   ├── ConfiguracionJuego.java
-│   │   └── CalculadoraPuntaje.java
-│   ├── servicios/                        # Fachada SPI y Orquestadores por Caso de Uso (US)
-│   │   ├── JuegoAhorcado.java            # Implementación SPI de dtos.ServicioJuego
+│   │   ├── EntradaDiccionario.java
+│   │   ├── EstadoPartida.java
+│   │   ├── NormalizadorAcentos.java
+│   │   └── PalabraOculta.java
+│   ├── servicios/                              # Fachada SPI, Puertos DIP y Orquestadores por Caso de Uso
+│   │   ├── JuegoAhorcado.java                  # Implementación SPI de dtos.ServicioJuego
+│   │   ├── puertos/
+│   │   │   ├── GeneradorAleatorio.java         # Puerto DIP para aleatoriedad con semilla (US-11)
+│   │   │   └── Repositorio.java                # Interfaz única CRUD con DIP (ADR-04)
 │   │   └── casosuso/
-│   │       ├── ConfigurarDificultadUC.java       # Orquestador US-06
-│   │       ├── IniciarPartidaUC.java           # Orquestador US-02 (integra US-07, US-08, US-11)
-│   │       ├── ProcesarIntentoLetraUC.java     # Orquestador US-03 y US-04
+│   │       ├── ConfigurarDificultadUC.java     # Orquestador US-06
 │   │       ├── ConfigurarJuegoUC.java          # Orquestador US-08 y US-11
-│   │       └── GestionarPuntuacionesUC.java    # Orquestador US-09
-│   └── infraestructura/                  # Adaptadores de persistencia en sistema de archivos
-│       ├── RepositorioDiccionarioArchivo.java  # Lectura de palabras.txt
+│   │       ├── GestionarPuntuacionesUC.java    # Orquestador US-09
+│   │       ├── IniciarPartidaUC.java           # Orquestador US-02, US-07 y US-11
+│   │       └── ProcesarIntentoLetraUC.java     # Orquestador US-03, US-04 y US-08
+│   └── infraestructura/                        # Adaptadores de persistencia en archivos y semilla Random
+│       ├── DirectorioDatosResolver.java        # Resolución de AHORCADO_DATA_DIR / data/
+│       ├── GeneradorAleatorioSemilla.java      # Adaptador Random configurable por semilla
+│       ├── RepositorioDiccionarioArchivo.java  # Lectura de palabras.txt + respaldo resources
 │       └── RepositorioPuntuacionesCsv.java     # Lectura/escritura de puntuaciones.csv
 └── resources/
     ├── META-INF/services/
-    │   └── dtos.ServicioJuego            # Contiene: servicios.JuegoAhorcado
-    └── palabras.txt                      # Diccionario embebido de respaldo
+    │   └── dtos.ServicioJuego                  # Contiene: servicios.JuegoAhorcado
+    └── palabras.txt                            # Diccionario embebido de respaldo
 ```
 
 ### 2.3 Persistencia en Archivos y Entorno Docker (`AHORCADO_DATA_DIR`)
-* **Restricción:** Prohibido el uso de bases de datos (eliminar cualquier clase residual de SQLite en `infrastructure/`). Toda persistencia se realiza en texto plano UTF-8.
+* **Restricción:** Prohibido el uso de bases de datos (todas las clases residuales de SQLite fueron eliminadas del repositorio). Toda persistencia se realiza en texto plano UTF-8.
 * **Resolución de directorio de datos:** Consultar la variable de entorno `AHORCADO_DATA_DIR` (en Docker vale `/app/data`); si es nula o está en blanco, utilizar la ruta relativa `data/`.
 * **Diccionario (`palabras.txt`):** Si existe `${AHORCADO_DATA_DIR}/palabras.txt`, se lee ese archivo externo; en caso contrario, se carga `classpath:palabras.txt`.
 * **Puntuaciones (`puntuaciones.csv`):** Se almacena en `${AHORCADO_DATA_DIR}/puntuaciones.csv`.
