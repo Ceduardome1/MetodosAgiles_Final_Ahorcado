@@ -1,13 +1,14 @@
 package servicios.casosuso;
 
+import dominio.ConfiguracionJuego;
 import dominio.EstadoPartida;
 import dtos.EstadoJuego;
 import dtos.ResultadoIntento;
 import java.util.Locale;
 
 /**
- * Orquestador del caso de uso US-03: validacion de letras, control de repetidas,
- * revelado de posiciones coincidentes y descuento de intentos en fallos.
+ * Orquestador del caso de uso US-03 y US-08: validacion de letras, control de repetidas,
+ * revelado de posiciones coincidentes (con normalizacion configurable de acentos) y descuento de intentos.
  */
 public final class ProcesarIntentoLetraUC {
 
@@ -33,7 +34,7 @@ public final class ProcesarIntentoLetraUC {
     }
 
     /**
-     * Evalua la entrada del jugador y genera el nuevo estado de partida junto con su {@link ResultadoIntento}.
+     * Evalua la entrada del jugador empleando la configuracion por defecto de normalizacion de acentos.
      *
      * @param estadoActual estado actual de la partida en memoria
      * @param entrada texto introducido por el jugador (puede ser nulo o invalido)
@@ -41,6 +42,23 @@ public final class ProcesarIntentoLetraUC {
      * @throws IllegalStateException si {@code estadoActual} es nulo (no hay partida iniciada)
      */
     public ResultadoProcesamiento ejecutar(EstadoPartida estadoActual, String entrada) {
+        return ejecutar(estadoActual, entrada, ConfiguracionJuego.NORMALIZAR_ACENTOS_POR_DEFECTO);
+    }
+
+    /**
+     * Evalua la entrada del jugador y genera el nuevo estado de partida junto con su {@link ResultadoIntento},
+     * aplicando la regla configurada de normalizacion de acentos (US-03, US-08).
+     *
+     * @param estadoActual estado actual de la partida en memoria
+     * @param entrada texto introducido por el jugador (puede ser nulo o invalido)
+     * @param normalizarAcentos {@code true} para equiparar vocales acentuadas con su vocal base (preservando Ñ)
+     * @return nuevo estado inmutable y resultado del intento
+     * @throws IllegalStateException si {@code estadoActual} es nulo (no hay partida iniciada)
+     */
+    public ResultadoProcesamiento ejecutar(
+            EstadoPartida estadoActual,
+            String entrada,
+            boolean normalizarAcentos) {
         if (estadoActual == null) {
             throw new IllegalStateException("No existe una partida iniciada");
         }
@@ -54,11 +72,11 @@ public final class ProcesarIntentoLetraUC {
         if (!esLetraAlfabeticaValida(letra)) {
             return new ResultadoProcesamiento(estadoActual, ResultadoIntento.INVALIDA);
         }
-        if (estadoActual.yaFueUsada(letra)) {
+        if (estadoActual.yaFueUsada(letra, normalizarAcentos)) {
             return new ResultadoProcesamiento(estadoActual, ResultadoIntento.REPETIDA);
         }
-        if (estadoActual.palabraOculta().contieneLetra(letra)) {
-            EstadoPartida actualizado = estadoActual.registrarAcierto(letra);
+        if (estadoActual.palabraOculta().contieneLetra(letra, normalizarAcentos)) {
+            EstadoPartida actualizado = estadoActual.registrarAcierto(letra, normalizarAcentos);
             return new ResultadoProcesamiento(actualizado, ResultadoIntento.ACIERTO);
         }
         EstadoPartida actualizado = estadoActual.registrarFallo(letra);

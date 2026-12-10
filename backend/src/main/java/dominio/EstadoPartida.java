@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Estado inmutable de una partida del juego del Ahorcado (US-02, US-03, US-04).
+ * Estado inmutable de una partida del juego del Ahorcado (US-02, US-03, US-04, US-08).
  *
  * @param palabraOculta entidad de palabra secreta y mascara actual
  * @param dificultad dificultad activa con la que inicio la partida
@@ -67,26 +67,57 @@ public record EstadoPartida(
     }
 
     /**
-     * Verifica si una letra ya fue intentada previamente en la partida (insensible a mayusculas).
+     * Verifica si una letra ya fue intentada previamente en la partida (comparacion exacta
+     * insensible a mayusculas).
      *
      * @param letra caracter a comprobar
      * @return {@code true} si la letra ya figura en {@code letrasUsadas}
      */
     public boolean yaFueUsada(char letra) {
-        return letrasUsadas.contains(Character.toUpperCase(letra));
+        return yaFueUsada(letra, false);
     }
 
     /**
-     * Registra un acierto revelando todas las posiciones coincidentes de la letra sin descontar intentos.
+     * Verifica si una letra (o su equivalente canonico al normalizar acentos) ya fue intentada (US-08).
+     *
+     * @param letra caracter a comprobar
+     * @param normalizarAcentos {@code true} para comparar equivalencia de vocales acentuadas
+     * @return {@code true} si ya existe una letra equivalente en {@code letrasUsadas}
+     */
+    public boolean yaFueUsada(char letra, boolean normalizarAcentos) {
+        for (Character usada : letrasUsadas) {
+            if (NormalizadorAcentos.sonEquivalentes(usada, letra, normalizarAcentos)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Registra un acierto revelando todas las posiciones coincidentes exactas de la letra
+     * sin descontar intentos.
      *
      * @param letra caracter acertado
      * @return nuevo estado inmutable con la mascara y el historial actualizados
      * @throws IllegalStateException si la partida no se encuentra {@link EstadoJuego#EN_CURSO}
      */
     public EstadoPartida registrarAcierto(char letra) {
+        return registrarAcierto(letra, false);
+    }
+
+    /**
+     * Registra un acierto revelando todas las posiciones coincidentes de la letra segun
+     * la configuracion de normalizacion de acentos vigente, sin descontar intentos (US-03, US-08).
+     *
+     * @param letra caracter acertado
+     * @param normalizarAcentos {@code true} para equiparar vocales acentuadas con su vocal base
+     * @return nuevo estado inmutable con la mascara y el historial actualizados
+     * @throws IllegalStateException si la partida no se encuentra {@link EstadoJuego#EN_CURSO}
+     */
+    public EstadoPartida registrarAcierto(char letra, boolean normalizarAcentos) {
         validarEnCurso();
         char letraMayuscula = Character.toUpperCase(letra);
-        PalabraOculta palabraActualizada = palabraOculta.revelarLetra(letraMayuscula);
+        PalabraOculta palabraActualizada = palabraOculta.revelarLetra(letraMayuscula, normalizarAcentos);
         List<Character> nuevasUsadas = agregarCaracter(letrasUsadas, letraMayuscula);
         return new EstadoPartida(
                 palabraActualizada,

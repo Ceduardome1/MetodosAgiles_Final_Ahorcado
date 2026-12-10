@@ -2,9 +2,14 @@ package servicios;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dominio.ConfiguracionJuego;
 import dominio.EntradaDiccionario;
+import dominio.EstadoPartida;
+import dominio.NormalizadorAcentos;
+import dominio.PalabraOculta;
 import dtos.Dificultad;
 import dtos.EstadoJuego;
 import dtos.ResultadoIntento;
@@ -15,7 +20,10 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import servicios.casosuso.ConfigurarDificultadUC;
+import servicios.casosuso.ConfigurarJuegoUC;
+import servicios.casosuso.EvaluarFinPartidaUC;
 import servicios.casosuso.IniciarPartidaUC;
+import servicios.casosuso.ProcesarIntentoLetraUC;
 import servicios.puertos.Repositorio;
 
 /**
@@ -198,5 +206,45 @@ class NormalizacionAcentosTest {
         assertEquals(ResultadoIntento.ACIERTO, servicio.intentarLetra("A"));
         assertEquals("_ A _ A", servicio.vistaActual().progreso());
         assertEquals(6, servicio.vistaActual().intentosRestantes());
+    }
+
+    @Test
+    @DisplayName("Dominio y orquestador US-08: NormalizadorAcentos, ConfigurarJuegoUC y validaciones nulas")
+    void validacionesDominioYOrquestadorConfigurarJuego() {
+        assertEquals('A', NormalizadorAcentos.normalizar('á'));
+        assertEquals('E', NormalizadorAcentos.normalizar('É'));
+        assertEquals('I', NormalizadorAcentos.normalizar('í'));
+        assertEquals('O', NormalizadorAcentos.normalizar('Ó'));
+        assertEquals('U', NormalizadorAcentos.normalizar('ü'));
+        assertEquals('Ñ', NormalizadorAcentos.normalizar('ñ'));
+        assertEquals('\u0301', NormalizadorAcentos.normalizar('\u0301'));
+        assertTrue(NormalizadorAcentos.sonEquivalentes('a', 'Á', true));
+        assertFalse(NormalizadorAcentos.sonEquivalentes('a', 'Á', false));
+        assertFalse(NormalizadorAcentos.sonEquivalentes('n', 'ñ', true));
+
+        ConfigurarJuegoUC uc = new ConfigurarJuegoUC();
+        ConfiguracionJuego base = ConfiguracionJuego.porDefecto();
+        ConfiguracionJuego desactivada = uc.configurarNormalizacionAcentos(base, false);
+        assertTrue(uc.estaNormalizacionAcentosActiva(base));
+        assertFalse(uc.estaNormalizacionAcentosActiva(desactivada));
+        assertEquals(Dificultad.FACIL, desactivada.conDificultad(Dificultad.FACIL).dificultad());
+        assertFalse(desactivada.conDificultad(Dificultad.FACIL).normalizarAcentos());
+
+        assertThrows(IllegalArgumentException.class, () -> uc.configurarNormalizacionAcentos(null, true));
+        assertThrows(IllegalArgumentException.class, () -> uc.estaNormalizacionAcentosActiva(null));
+
+        ProcesarIntentoLetraUC procesarUC = new ProcesarIntentoLetraUC();
+        EstadoPartida estado = EstadoPartida.iniciar(new PalabraOculta("ÁRBOL"), Dificultad.MEDIA);
+        assertEquals(ResultadoIntento.ACIERTO, procesarUC.ejecutar(estado, "a").resultado());
+
+        Repositorio<EntradaDiccionario, String> repo = new RepositorioDiccionarioMemoria(
+                List.of(new EntradaDiccionario(Dificultad.MEDIA, "ÁRBOL")));
+        assertThrows(IllegalArgumentException.class, () -> new JuegoAhorcado(
+                new ConfigurarDificultadUC(),
+                null,
+                new IniciarPartidaUC(repo),
+                new ProcesarIntentoLetraUC(),
+                new EvaluarFinPartidaUC(),
+                null));
     }
 }
