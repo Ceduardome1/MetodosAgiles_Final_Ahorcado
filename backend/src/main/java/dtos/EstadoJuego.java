@@ -7,7 +7,8 @@ public enum EstadoJuego {
     /** La partida sigue: el jugador puede proponer letras. */
     EN_CURSO,
     /** El jugador adivino todas las letras. */
-    VICTORIA,
+    GANADA,
     /** El jugador se quedo sin intentos. */
-    DERROTA
+    PERDIDA
 }
+

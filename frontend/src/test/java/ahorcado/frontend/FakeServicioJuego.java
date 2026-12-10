@@ -143,3 +143,4 @@ class FakeServicioJuego implements ServicioJuego {
         return new ArrayList<>(guardadas);
     }
 }
+

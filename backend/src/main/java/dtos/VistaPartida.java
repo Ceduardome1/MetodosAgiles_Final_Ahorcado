@@ -10,7 +10,7 @@ import java.util.Objects;
  * @param intentosRestantes intentos que le quedan al jugador
  * @param intentosMaximos intentos totales segun la dificultad (10, 7 o 5)
  * @param letrasUsadas letras ya propuestas, en el orden en que se usaron
- * @param estado EN_CURSO, VICTORIA o DERROTA (US-04)
+ * @param estado EN_CURSO, GANADA o PERDIDA (US-04)
  * @param dificultad dificultad de la partida
  * @param palabraSecreta palabra completa; cadena vacia mientras la partida esta EN_CURSO
  */
@@ -46,9 +46,10 @@ public record VistaPartida(
     /**
      * Indica si la partida ya termino.
      *
-     * @return {@code true} en VICTORIA o DERROTA
+     * @return {@code true} en GANADA o PERDIDA
      */
     public boolean terminada() {
         return estado != EstadoJuego.EN_CURSO;
     }
 }
+
