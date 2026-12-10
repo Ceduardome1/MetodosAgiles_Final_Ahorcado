@@ -11,6 +11,7 @@ import dtos.Dificultad;
 import dtos.EstadoJuego;
 import dtos.ServicioJuego;
 import dtos.VistaPartida;
+import infraestructura.GeneradorAleatorioSemilla;
 import infraestructura.RepositorioDiccionarioArchivo;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -25,13 +26,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import servicios.casosuso.IniciarPartidaUC;
-import servicios.casosuso.SeleccionarPalabraUC;
+import servicios.puertos.GeneradorAleatorio;
 import servicios.puertos.Repositorio;
 
 /**
  * Pruebas unitarias TDD para la historia US-07 (CP-17 y CP-18):
  * filtrado estricto por dificultad activa, seleccion aleatoria preparada para semillas
- * e integracion del repositorio de archivo en JuegoAhorcado.
+ * e integracion del repositorio de archivo en IniciarPartidaUC y JuegoAhorcado.
  */
 class DiccionarioSeleccionPalabraTest {
 
@@ -39,7 +40,7 @@ class DiccionarioSeleccionPalabraTest {
             "Z", "Q", "W", "X", "K", "Y", "J", "H", "B", "F");
 
     @Test
-    @DisplayName("CP-17: SeleccionarPalabraUC filtra estrictamente por FACIL, MEDIA y DIFICIL")
+    @DisplayName("CP-17: IniciarPartidaUC filtra estrictamente por FACIL, MEDIA y DIFICIL")
     void filtradoEstrictoPorDificultadEnOrquestador(@TempDir Path tempDir) throws IOException {
         Files.writeString(tempDir.resolve("palabras.txt"), String.join("\n",
                 "# Diccionario de prueba CP-17",
@@ -50,21 +51,22 @@ class DiccionarioSeleccionPalabraTest {
                 "DIFICIL;ALGORITMO",
                 "DIFICIL;ARQUITECTURA"), StandardCharsets.UTF_8);
 
-        SeleccionarPalabraUC seleccionarUC = new SeleccionarPalabraUC(new RepositorioDiccionarioArchivo(tempDir));
+        IniciarPartidaUC iniciarUC = new IniciarPartidaUC(new RepositorioDiccionarioArchivo(tempDir));
+        GeneradorAleatorio generador = new GeneradorAleatorioSemilla();
         Set<String> faciles = Set.of("CASA", "GATO");
         Set<String> medias = Set.of("PLANETA", "TECLADO");
         Set<String> dificiles = Set.of("ALGORITMO", "ARQUITECTURA");
 
         for (int i = 0; i < 25; i++) {
-            EntradaDiccionario facil = seleccionarUC.ejecutar(Dificultad.FACIL);
+            EntradaDiccionario facil = iniciarUC.seleccionarPalabra(Dificultad.FACIL, generador);
             assertEquals(Dificultad.FACIL, facil.dificultad());
             assertTrue(faciles.contains(facil.palabra()));
 
-            EntradaDiccionario media = seleccionarUC.ejecutar(Dificultad.MEDIA);
+            EntradaDiccionario media = iniciarUC.seleccionarPalabra(Dificultad.MEDIA, generador);
             assertEquals(Dificultad.MEDIA, media.dificultad());
             assertTrue(medias.contains(media.palabra()));
 
-            EntradaDiccionario dificil = seleccionarUC.ejecutar(Dificultad.DIFICIL);
+            EntradaDiccionario dificil = iniciarUC.seleccionarPalabra(Dificultad.DIFICIL, generador);
             assertEquals(Dificultad.DIFICIL, dificil.dificultad());
             assertTrue(dificiles.contains(dificil.palabra()));
         }
@@ -81,8 +83,7 @@ class DiccionarioSeleccionPalabraTest {
                 "DIFICIL;ALGORITMO",
                 "DIFICIL;COMPILADOR"), StandardCharsets.UTF_8);
 
-        SeleccionarPalabraUC seleccionarUC = new SeleccionarPalabraUC(new RepositorioDiccionarioArchivo(tempDir));
-        ServicioJuego servicio = JuegoAhorcado.conSelector(seleccionarUC);
+        ServicioJuego servicio = JuegoAhorcado.conDiccionario(new RepositorioDiccionarioArchivo(tempDir));
 
         assertTrue(Set.of("CASA", "LUNA").contains(jugarYRevelarPalabra(servicio, Dificultad.FACIL)));
         assertTrue(Set.of("CAMINO", "PLANETA").contains(jugarYRevelarPalabra(servicio, Dificultad.MEDIA)));
@@ -103,26 +104,27 @@ class DiccionarioSeleccionPalabraTest {
                 .map(EntradaDiccionario::palabra)
                 .collect(Collectors.toSet());
 
-        SeleccionarPalabraUC seleccionarUC = new SeleccionarPalabraUC(repo);
-        ServicioJuego servicio = JuegoAhorcado.conSelector(seleccionarUC);
+        IniciarPartidaUC iniciarUC = new IniciarPartidaUC(repo);
+        GeneradorAleatorio generador = new GeneradorAleatorioSemilla();
+        ServicioJuego servicio = JuegoAhorcado.conDiccionario(repo);
 
         servicio.setDificultad(Dificultad.FACIL);
         VistaPartida vistaFacil = servicio.nuevaPartida();
         assertEquals(EstadoJuego.EN_CURSO, vistaFacil.estado());
         assertEquals(10, vistaFacil.intentosMaximos());
         assertEquals("", vistaFacil.palabraSecreta());
-        assertTrue(palabrasFacil.contains(seleccionarUC.ejecutar(Dificultad.FACIL).palabra()));
+        assertTrue(palabrasFacil.contains(iniciarUC.seleccionarPalabra(Dificultad.FACIL, generador).palabra()));
 
         servicio.setDificultad(Dificultad.DIFICIL);
         VistaPartida vistaDificil = servicio.nuevaPartida();
         assertEquals(EstadoJuego.EN_CURSO, vistaDificil.estado());
         assertEquals(5, vistaDificil.intentosMaximos());
         assertEquals("", vistaDificil.palabraSecreta());
-        assertTrue(palabrasDificil.contains(seleccionarUC.ejecutar(Dificultad.DIFICIL).palabra()));
+        assertTrue(palabrasDificil.contains(iniciarUC.seleccionarPalabra(Dificultad.DIFICIL, generador).palabra()));
     }
 
     @Test
-    @DisplayName("Preparacion US-11: SeleccionarPalabraUC e IniciarPartidaUC aceptan Random con semilla")
+    @DisplayName("Preparacion US-11: IniciarPartidaUC acepta configuracion con semilla y Random determinista")
     void preparacionDeRandomConSemillaParaReproducibilidad(@TempDir Path tempDir) throws IOException {
         Files.writeString(tempDir.resolve("palabras.txt"), String.join("\n",
                 "MEDIA;UNO",
@@ -132,11 +134,13 @@ class DiccionarioSeleccionPalabraTest {
                 "MEDIA;CINCO"), StandardCharsets.UTF_8);
 
         RepositorioDiccionarioArchivo repo = new RepositorioDiccionarioArchivo(tempDir);
-        SeleccionarPalabraUC ucSemilla1 = new SeleccionarPalabraUC(repo, 42L);
-        SeleccionarPalabraUC ucSemilla2 = new SeleccionarPalabraUC(repo, 42L);
-        assertEquals(ucSemilla1.ejecutar(Dificultad.MEDIA), ucSemilla2.ejecutar(Dificultad.MEDIA));
+        IniciarPartidaUC iniciarUC = new IniciarPartidaUC(repo);
 
-        IniciarPartidaUC iniciarUC = IniciarPartidaUC.conSelector(new SeleccionarPalabraUC(repo));
+        ConfiguracionJuego conSemilla42 = ConfiguracionJuego.porDefecto().conSemilla(42L);
+        assertEquals(
+                iniciarUC.ejecutar(conSemilla42).palabraOculta().textoOriginal(),
+                iniciarUC.ejecutar(conSemilla42).palabraOculta().textoOriginal());
+
         EstadoPartida primera = iniciarUC.ejecutar(ConfiguracionJuego.porDefecto(), new Random(99L));
         EstadoPartida segunda = iniciarUC.ejecutar(ConfiguracionJuego.porDefecto(), new Random(99L));
         assertEquals(primera.palabraOculta().textoOriginal(), segunda.palabraOculta().textoOriginal());
@@ -147,17 +151,18 @@ class DiccionarioSeleccionPalabraTest {
     void validacionesDeOrquestadorYErroresDeLectura(@TempDir Path tempDir) throws IOException {
         Files.writeString(tempDir.resolve("palabras.txt"), "FACIL;CASA\n", StandardCharsets.UTF_8);
         RepositorioDiccionarioArchivo repo = new RepositorioDiccionarioArchivo(tempDir);
-        SeleccionarPalabraUC uc = new SeleccionarPalabraUC(repo);
+        IniciarPartidaUC uc = new IniciarPartidaUC(repo);
+        GeneradorAleatorio generador = new GeneradorAleatorioSemilla();
 
-        assertThrows(IllegalArgumentException.class, () -> new SeleccionarPalabraUC(null));
-        assertThrows(IllegalArgumentException.class, () -> IniciarPartidaUC.conSelector(null));
-        assertThrows(IllegalArgumentException.class, () -> JuegoAhorcado.conSelector(null));
+        assertThrows(IllegalArgumentException.class, () -> new IniciarPartidaUC(null));
+        assertThrows(IllegalArgumentException.class, () -> JuegoAhorcado.conDiccionario(null));
+        assertThrows(IllegalArgumentException.class, () -> uc.ejecutar(null, new Random(1L)));
         assertThrows(IllegalArgumentException.class,
-                () -> IniciarPartidaUC.conSelector(uc).ejecutar(null, new Random(1L)));
+                () -> uc.ejecutar(ConfiguracionJuego.porDefecto(), (Random) null));
         assertThrows(IllegalArgumentException.class, () -> uc.listarPorDificultad(null));
-        assertThrows(IllegalArgumentException.class, () -> uc.ejecutar(null));
-        assertThrows(IllegalArgumentException.class, () -> uc.ejecutar(Dificultad.FACIL, null));
-        assertThrows(IllegalStateException.class, () -> uc.ejecutar(Dificultad.DIFICIL));
+        assertThrows(IllegalArgumentException.class, () -> uc.seleccionarPalabra(null, generador));
+        assertThrows(IllegalArgumentException.class, () -> uc.seleccionarPalabra(Dificultad.FACIL, null));
+        assertThrows(IllegalStateException.class, () -> uc.seleccionarPalabra(Dificultad.DIFICIL, generador));
 
         Repositorio<EntradaDiccionario, String> repoConError = new Repositorio<>() {
             @Override
@@ -185,8 +190,8 @@ class DiccionarioSeleccionPalabraTest {
                 throw new IOException("error");
             }
         };
-        SeleccionarPalabraUC ucError = new SeleccionarPalabraUC(repoConError);
-        assertThrows(IllegalStateException.class, () -> ucError.ejecutar(Dificultad.MEDIA));
+        IniciarPartidaUC ucError = new IniciarPartidaUC(repoConError);
+        assertThrows(IllegalStateException.class, () -> ucError.seleccionarPalabra(Dificultad.MEDIA, generador));
     }
 
     private String jugarYRevelarPalabra(ServicioJuego servicio, Dificultad dificultad) {

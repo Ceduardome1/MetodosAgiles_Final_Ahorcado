@@ -15,13 +15,15 @@ import dtos.EstadoJuego;
 import dtos.ResultadoIntento;
 import dtos.ServicioJuego;
 import dtos.VistaPartida;
+import infraestructura.GeneradorAleatorioSemilla;
 import infraestructura.RepositorioDiccionarioMemoria;
+import infraestructura.RepositorioPuntuacionesCsv;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import servicios.casosuso.ConfigurarDificultadUC;
 import servicios.casosuso.ConfigurarJuegoUC;
-import servicios.casosuso.EvaluarFinPartidaUC;
+import servicios.casosuso.GestionarPuntuacionesUC;
 import servicios.casosuso.IniciarPartidaUC;
 import servicios.casosuso.ProcesarIntentoLetraUC;
 import servicios.puertos.Repositorio;
@@ -36,8 +38,7 @@ class NormalizacionAcentosTest {
     private ServicioJuego crearServicioConPalabra(String palabra, boolean normalizarAcentos) {
         Repositorio<EntradaDiccionario, String> repo = new RepositorioDiccionarioMemoria(
                 List.of(new EntradaDiccionario(Dificultad.MEDIA, palabra)));
-        ServicioJuego servicio = new JuegoAhorcado(
-                new ConfigurarDificultadUC(), new IniciarPartidaUC(repo));
+        ServicioJuego servicio = JuegoAhorcado.conDiccionario(repo);
         servicio.setNormalizarAcentos(normalizarAcentos);
         servicio.nuevaPartida();
         return servicio;
@@ -239,12 +240,12 @@ class NormalizacionAcentosTest {
 
         Repositorio<EntradaDiccionario, String> repo = new RepositorioDiccionarioMemoria(
                 List.of(new EntradaDiccionario(Dificultad.MEDIA, "ÁRBOL")));
-        assertThrows(IllegalArgumentException.class, () -> new JuegoAhorcado(
+        assertThrows(IllegalArgumentException.class, () -> new JuegoAhorcado.Dependencias(
                 new ConfigurarDificultadUC(),
                 null,
                 new IniciarPartidaUC(repo),
                 new ProcesarIntentoLetraUC(),
-                new EvaluarFinPartidaUC(),
-                null));
+                new GestionarPuntuacionesUC(new RepositorioPuntuacionesCsv()),
+                new GeneradorAleatorioSemilla()));
     }
 }

@@ -33,33 +33,33 @@ La ejecución técnica del proyecto se divide por capas arquitectónicas desacop
 ### Capa Backend — Lógica de Negocio y Persistencia (Responsable: César Eduardo Meza Escobar — Orden Secuencial de Dependencia)
 
 * *(Implementado por César siguiendo estrictamente este orden de dependencia)*:  
-  - [ ] **Paso 1 — `US-06` (Nivel de dificultad):**  
-    - [ ] `#24` Implementar `Dificultad` (`FACIL` \= 10, `MEDIA` \= 7 \[por defecto\], `DIFICIL` \= 5 intentos) *(2 h)*.  
-    - [ ] `#26` Implementar pruebas unitarias de dificultad (`CP-12` y `CP-13`) *(1 h)*.  
-  - [ ] **Paso 2 — `US-02` (Inicio de partida y enmascaramiento):**  
-    - [ ] `#15` Diseñar entidades `PalabraOculta`, `EstadoPartida` y clase base `servicios.JuegoAhorcado` implementando `dtos.ServicioJuego` *(1 h)*.  
-    - [ ] `#16` Implementar inicio de partida con palabra en guiones (`_`), `0` aciertos y `VistaPartida.palabraSecreta` vacía mientras `EstadoJuego == EN_CURSO` *(3 h)*.  
-    - [ ] `#17` Implementar pruebas unitarias de inicio de partida (`CP-04` y `CP-05`) *(2 h)*.  
-  - [ ] **Paso 3 — `US-03` (Validación de letras y progreso):**  
-    - [ ] `#18` Implementar validación de una sola letra `A–Z` y detección de letras repetidas sin penalización *(3 h)*.  
-    - [ ] `#19` Implementar revelado de todas las posiciones de la letra acertada y decremento de intentos en fallo retornando `ResultadoIntento` *(3 h)*.  
-    - [ ] `#20` Implementar pruebas unitarias TDD de letras (`CP-06` a `CP-09`) *(3 h)*.  
-  - [ ] **Paso 4 — `US-04` (Detección de victoria o derrota):**  
-    - [ ] `#21` Implementar transición automática de `EstadoJuego` a `GANADA` al descubrir la palabra o `PERDIDA` cuando `intentos == 0` (revelando `palabraSecreta`) *(2 h)*.  
-    - [ ] `#23` Implementar pruebas unitarias de fin de partida (`CP-10` y `CP-11`) *(2 h)*.  
-  - [ ] **Paso 5 — `US-07` (Diccionario externo por archivo):**  
-    - [ ] `#30` Implementar lectura de `palabras.txt` (formato `DIFICULTAD;PALABRA`, ignorando líneas vacías y comentarios `#`) desde `AHORCADO_DATA_DIR` (o `resources` como respaldo) *(3 h)*.  
-    - [ ] `#31` Implementar selección aleatoria de palabra filtrada por la dificultad activa *(2 h)*.  
-    - [ ] `#32` Implementar pruebas unitarias de carga y filtrado de diccionario (`CP-16` a `CP-18`) *(2 h)*.  
-  - [ ] **Paso 6 — `US-08` (Normalización de acentos):**  
-    - [ ] `#33` Implementar equivalencia canónica configurable de acentos (`A` \= `Á`, `E` \= `É`, etc.) *(2 h)*.  
-    - [ ] `#35` Implementar pruebas unitarias de normalización activada/desactivada (`CP-19` y `CP-20`) *(1 h)*.  
-  - [ ] **Paso 7 — `US-11` (Semilla reproducible):**  
-    - [ ] `#42` Implementar semilla configurable en `java.util.Random` (misma semilla \= misma palabra; `null` \= aleatorio) *(1 h)*.  
-    - [ ] `#44` Implementar pruebas unitarias de reproducibilidad determinista (`CP-26` y `CP-27`) *(1 h)*.  
-  - [ ] **Paso 8 — `US-09` (Persistencia y Top 10 en CSV):**  
-    - [ ] `#36` Implementar cálculo de puntaje en backend y persistencia en `puntuaciones.csv` dentro de `AHORCADO_DATA_DIR` (sin base de datos SQLite), ordenando el Top 10 descendentemente *(3 h)*.  
-    - [ ] `#38` Implementar pruebas unitarias de cálculo de puntos, escritura CSV y ordenamiento Top 10 (`CP-21` a `CP-23`) *(2 h)*.
+  - [x] **Paso 1 — `US-06` (Nivel de dificultad):**  
+    - [x] `#24` Implementar `Dificultad` (`FACIL` \= 10, `MEDIA` \= 7 \[por defecto\], `DIFICIL` \= 5 intentos) *(2 h)*.  
+    - [x] `#26` Implementar pruebas unitarias de dificultad (`CP-12` y `CP-13`) *(1 h)*.  
+  - [x] **Paso 2 — `US-02` (Inicio de partida y enmascaramiento):**  
+    - [x] `#15` Diseñar entidades `PalabraOculta`, `EstadoPartida` y clase base `servicios.JuegoAhorcado` implementando `dtos.ServicioJuego` *(1 h)*.  
+    - [x] `#16` Implementar inicio de partida con palabra en guiones (`_`), `0` aciertos y `VistaPartida.palabraSecreta` vacía mientras `EstadoJuego == EN_CURSO` *(3 h)*.  
+    - [x] `#17` Implementar pruebas unitarias de inicio de partida (`CP-04` y `CP-05`) *(2 h)*.  
+  - [x] **Paso 3 — `US-03` (Validación de letras y progreso):**  
+    - [x] `#18` Implementar validación de una sola letra `A–Z` y detección de letras repetidas sin penalización *(3 h)*.  
+    - [x] `#19` Implementar revelado de todas las posiciones de la letra acertada y decremento de intentos en fallo retornando `ResultadoIntento` *(3 h)*.  
+    - [x] `#20` Implementar pruebas unitarias TDD de letras (`CP-06` a `CP-09`) *(3 h)*.  
+  - [x] **Paso 4 — `US-04` (Detección de victoria o derrota):**  
+    - [x] `#21` Implementar transición automática de `EstadoJuego` a `GANADA` al descubrir la palabra o `PERDIDA` cuando `intentos == 0` (revelando `palabraSecreta`) *(2 h)*.  
+    - [x] `#23` Implementar pruebas unitarias de fin de partida (`CP-10` y `CP-11`) *(2 h)*.  
+  - [x] **Paso 5 — `US-07` (Diccionario externo por archivo):**  
+    - [x] `#30` Implementar lectura de `palabras.txt` (formato `DIFICULTAD;PALABRA`, ignorando líneas vacías y comentarios `#`) desde `AHORCADO_DATA_DIR` (o `resources` como respaldo) *(3 h)*.  
+    - [x] `#31` Implementar selección aleatoria de palabra filtrada por la dificultad activa *(2 h)*.  
+    - [x] `#32` Implementar pruebas unitarias de carga y filtrado de diccionario (`CP-16` a `CP-18`) *(2 h)*.  
+  - [x] **Paso 6 — `US-08` (Normalización de acentos):**  
+    - [x] `#33` Implementar equivalencia canónica configurable de acentos (`A` \= `Á`, `E` \= `É`, etc.) *(2 h)*.  
+    - [x] `#35` Implementar pruebas unitarias de normalización activada/desactivada (`CP-19` y `CP-20`) *(1 h)*.  
+  - [x] **Paso 7 — `US-11` (Semilla reproducible):**  
+    - [x] `#42` Implementar semilla configurable en `java.util.Random` (misma semilla \= misma palabra; `null` \= aleatorio) *(1 h)*.  
+    - [x] `#44` Implementar pruebas unitarias de reproducibilidad determinista (`CP-26` y `CP-27`) *(1 h)*.  
+  - [x] **Paso 8 — `US-09` (Persistencia y Top 10 en CSV):**  
+    - [x] `#36` Implementar cálculo de puntaje en backend y persistencia en `puntuaciones.csv` dentro de `AHORCADO_DATA_DIR` (sin base de datos SQLite), ordenando el Top 10 descendentemente *(3 h)*.  
+    - [x] `#38` Implementar pruebas unitarias de cálculo de puntos, escritura CSV y ordenamiento Top 10 (`CP-21` a `CP-23`) *(2 h)*.
 
 ---
 
