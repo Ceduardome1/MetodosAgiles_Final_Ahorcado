@@ -83,3 +83,16 @@
   4. **Publicación controlada hacia el Fork y Pull Request:** Se mantiene el candado de seguridad local (sin `git push` ni `gh pr create` automáticos). Cuando el desarrollador revise y apruebe su `main` local (o autorice explícitamente al agente), el orden obligatorio de publicación es:
      1. Subir `main` local al fork: `git push rem main`.
      2. Abrir o actualizar el Pull Request desde `Ceduardome1:main` hacia `JEAR1904:main` vinculando los sub-issues cerrados (`Closes #ID`).
+
+---
+
+## ADR-06: Aislamiento de Prueba SPI en `frontend` tras Registro de `servicios.JuegoAhorcado`
+
+* **Fecha:** 2026-12-09
+* **Estado:** Aprobada (excepción puntual autorizada en prueba unitaria de integración SPI)
+* **Contexto:** Al integrar las ramas de `backend` (`US-06`, `US-02`, `US-03`) en `main` local, se registró oficialmente el proveedor SPI `servicios.JuegoAhorcado` en [`backend/src/main/resources/META-INF/services/dtos.ServicioJuego`](backend/src/main/resources/META-INF/services/dtos.ServicioJuego). Esto provocó el fallo de la prueba [`PantallaDificultadTest.appSinBackendUsaServicioNoDisponible`](frontend/src/test/java/ahorcado/frontend/PantallaDificultadTest.java), que asumía la ausencia temporal del proveedor SPI en el classpath para afirmar `App.cargarServicio() instanceof ServicioNoDisponible`.
+* **Decisión:**
+  1. **Sin modificar código de producción en `frontend/src/main`:** Se mantiene intacto [`App.cargarServicio()`](frontend/src/main/java/ahorcado/frontend/App.java) y toda la capa de presentación.
+  2. **Aislamiento de la prueba de respaldo (`fallback`):** En [`PantallaDificultadTest`](frontend/src/test/java/ahorcado/frontend/PantallaDificultadTest.java), `appSinBackendUsaServicioNoDisponible()` aísla temporalmente el `ContextClassLoader` ocultando `META-INF/services/dtos.ServicioJuego` (y restaurándolo en `finally`) para validar genuinamente el respaldo `ServicioNoDisponible` aun con el backend integrado.
+  3. **Validación positiva del SPI:** Se agrega `appConBackendCargaServicioSpi()` para verificar que `App.cargarServicio()` descubre una implementación real de `dtos.ServicioJuego` (distinta de `ServicioNoDisponible`) cuando el proveedor SPI está registrado.
+  4. **Verificación integral:** `mvn -B verify` pasa al 100 % en `backend` (47 pruebas) y `frontend` (34 pruebas), cumpliendo JaCoCo ($\ge 70\%$), Checkstyle (`0` violaciones) y SpotBugs (`0` hallazgos).
