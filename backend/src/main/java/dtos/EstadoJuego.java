@@ -1,13 +1,13 @@
 package dtos;
 
 /**
- * Situacion de la partida (US-04).
+ * Estado del ciclo de vida de una partida (US-04).
  */
 public enum EstadoJuego {
-    /** La partida sigue: el jugador puede proponer letras. */
+    /** La partida esta activa y el jugador puede proponer letras. */
     EN_CURSO,
-    /** El jugador adivino todas las letras. */
-    VICTORIA,
-    /** El jugador se quedo sin intentos. */
-    DERROTA
+    /** El jugador descubrio todas las letras antes de agotar los intentos. */
+    GANADA,
+    /** El jugador agoto todos sus intentos sin descubrir la palabra. */
+    PERDIDA
 }
