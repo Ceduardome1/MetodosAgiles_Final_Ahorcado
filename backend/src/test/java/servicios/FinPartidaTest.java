@@ -2,6 +2,7 @@ package servicios;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dominio.EntradaDiccionario;
@@ -15,7 +16,9 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import servicios.casosuso.ConfigurarDificultadUC;
+import servicios.casosuso.EvaluarFinPartidaUC;
 import servicios.casosuso.IniciarPartidaUC;
+import servicios.casosuso.ProcesarIntentoLetraUC;
 import servicios.puertos.Repositorio;
 
 /**
@@ -209,5 +212,21 @@ class FinPartidaTest {
         assertEquals(snapshotPerdida.letrasFalladas(), trasIntentos.letrasFalladas());
         assertEquals(snapshotPerdida.palabraSecreta(), trasIntentos.palabraSecreta());
         assertEquals(0, trasIntentos.puntaje());
+    }
+
+    @Test
+    @DisplayName("Validaciones de orquestador US-04: EvaluarFinPartidaUC y JuegoAhorcado rechazan nulos")
+    void validacionesDeOrquestadorEvaluarFinPartida() {
+        EvaluarFinPartidaUC evaluarFinUC = new EvaluarFinPartidaUC();
+        assertThrows(IllegalStateException.class, () -> evaluarFinUC.ejecutar(null));
+
+        Repositorio<EntradaDiccionario, String> repo = new RepositorioDiccionarioMemoria(
+                List.of(new EntradaDiccionario(Dificultad.MEDIA, "SOL")));
+        assertThrows(IllegalArgumentException.class, () -> new JuegoAhorcado(
+                new ConfigurarDificultadUC(),
+                new IniciarPartidaUC(repo),
+                new ProcesarIntentoLetraUC(),
+                null,
+                null));
     }
 }

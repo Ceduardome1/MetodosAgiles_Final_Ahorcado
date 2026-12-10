@@ -11,6 +11,7 @@ import infraestructura.RepositorioDiccionarioMemoria;
 import java.util.List;
 import java.util.Optional;
 import servicios.casosuso.ConfigurarDificultadUC;
+import servicios.casosuso.EvaluarFinPartidaUC;
 import servicios.casosuso.IniciarPartidaUC;
 import servicios.casosuso.ProcesarIntentoLetraUC;
 
@@ -28,6 +29,7 @@ public class JuegoAhorcado implements ServicioJuego {
     private final ConfigurarDificultadUC configurarDificultadUC;
     private final IniciarPartidaUC iniciarPartidaUC;
     private final ProcesarIntentoLetraUC procesarIntentoLetraUC;
+    private final EvaluarFinPartidaUC evaluarFinPartidaUC;
     private ConfiguracionJuego configuracion;
     private EstadoPartida partidaActual;
 
@@ -39,6 +41,7 @@ public class JuegoAhorcado implements ServicioJuego {
                 new ConfigurarDificultadUC(),
                 new IniciarPartidaUC(new RepositorioDiccionarioMemoria()),
                 new ProcesarIntentoLetraUC(),
+                new EvaluarFinPartidaUC(),
                 null);
     }
 
@@ -47,24 +50,49 @@ public class JuegoAhorcado implements ServicioJuego {
                 configurarDificultadUC,
                 new IniciarPartidaUC(new RepositorioDiccionarioMemoria()),
                 new ProcesarIntentoLetraUC(),
+                new EvaluarFinPartidaUC(),
                 null);
     }
 
     JuegoAhorcado(ConfigurarDificultadUC configurarDificultadUC, IniciarPartidaUC iniciarPartidaUC) {
-        this(configurarDificultadUC, iniciarPartidaUC, new ProcesarIntentoLetraUC(), null);
+        this(
+                configurarDificultadUC,
+                iniciarPartidaUC,
+                new ProcesarIntentoLetraUC(),
+                new EvaluarFinPartidaUC(),
+                null);
     }
 
     JuegoAhorcado(
             ConfigurarDificultadUC configurarDificultadUC,
             IniciarPartidaUC iniciarPartidaUC,
             EstadoPartida partidaInicial) {
-        this(configurarDificultadUC, iniciarPartidaUC, new ProcesarIntentoLetraUC(), partidaInicial);
+        this(
+                configurarDificultadUC,
+                iniciarPartidaUC,
+                new ProcesarIntentoLetraUC(),
+                new EvaluarFinPartidaUC(),
+                partidaInicial);
     }
 
     JuegoAhorcado(
             ConfigurarDificultadUC configurarDificultadUC,
             IniciarPartidaUC iniciarPartidaUC,
             ProcesarIntentoLetraUC procesarIntentoLetraUC,
+            EstadoPartida partidaInicial) {
+        this(
+                configurarDificultadUC,
+                iniciarPartidaUC,
+                procesarIntentoLetraUC,
+                new EvaluarFinPartidaUC(),
+                partidaInicial);
+    }
+
+    JuegoAhorcado(
+            ConfigurarDificultadUC configurarDificultadUC,
+            IniciarPartidaUC iniciarPartidaUC,
+            ProcesarIntentoLetraUC procesarIntentoLetraUC,
+            EvaluarFinPartidaUC evaluarFinPartidaUC,
             EstadoPartida partidaInicial) {
         if (configurarDificultadUC == null) {
             throw new IllegalArgumentException("configurarDificultadUC no puede ser nulo");
@@ -75,9 +103,13 @@ public class JuegoAhorcado implements ServicioJuego {
         if (procesarIntentoLetraUC == null) {
             throw new IllegalArgumentException("procesarIntentoLetraUC no puede ser nulo");
         }
+        if (evaluarFinPartidaUC == null) {
+            throw new IllegalArgumentException("evaluarFinPartidaUC no puede ser nulo");
+        }
         this.configurarDificultadUC = configurarDificultadUC;
         this.iniciarPartidaUC = iniciarPartidaUC;
         this.procesarIntentoLetraUC = procesarIntentoLetraUC;
+        this.evaluarFinPartidaUC = evaluarFinPartidaUC;
         this.configuracion = ConfiguracionJuego.porDefecto();
         this.partidaActual = partidaInicial;
     }
@@ -92,7 +124,7 @@ public class JuegoAhorcado implements ServicioJuego {
     public ResultadoIntento intentarLetra(String entrada) {
         ProcesarIntentoLetraUC.ResultadoProcesamiento resultado =
                 procesarIntentoLetraUC.ejecutar(partidaActual, entrada);
-        partidaActual = resultado.nuevoEstado();
+        partidaActual = evaluarFinPartidaUC.ejecutar(resultado.nuevoEstado());
         return resultado.resultado();
     }
 

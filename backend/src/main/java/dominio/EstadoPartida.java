@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Estado inmutable de una partida del juego del Ahorcado (US-02, US-03).
+ * Estado inmutable de una partida del juego del Ahorcado (US-02, US-03, US-04).
  *
  * @param palabraOculta entidad de palabra secreta y mascara actual
  * @param dificultad dificultad activa con la que inicio la partida
@@ -119,6 +119,43 @@ public record EstadoPartida(
                 nuevasFalladas,
                 estado,
                 puntaje);
+    }
+
+    /**
+     * Evalua las reglas de transicion automatica de fin de partida (US-04):
+     * transiciona a {@link EstadoJuego#GANADA} (calculando el puntaje) cuando todas las letras
+     * fueron descubiertas con {@code intentosRestantes >= 1}, o a {@link EstadoJuego#PERDIDA}
+     * cuando los intentos restantes llegan a {@code 0}.
+     *
+     * @return nuevo estado finalizado o {@code this} si la partida continua en curso o ya termino
+     */
+    public EstadoPartida evaluarFin() {
+        if (estado != EstadoJuego.EN_CURSO) {
+            return this;
+        }
+        if (palabraOculta.estaCompleta() && intentosRestantes >= 1) {
+            int puntosCalculados = CalculadoraPuntaje.calcular(
+                    intentosRestantes, palabraOculta.longitudLetras(), dificultad);
+            return new EstadoPartida(
+                    palabraOculta,
+                    dificultad,
+                    intentosRestantes,
+                    letrasUsadas,
+                    letrasFalladas,
+                    EstadoJuego.GANADA,
+                    puntosCalculados);
+        }
+        if (intentosRestantes == 0) {
+            return new EstadoPartida(
+                    palabraOculta,
+                    dificultad,
+                    0,
+                    letrasUsadas,
+                    letrasFalladas,
+                    EstadoJuego.PERDIDA,
+                    0);
+        }
+        return this;
     }
 
     /**
