@@ -66,8 +66,8 @@
      * `eliminarPorId(I id)`
   3. **Inversión de Dependencias (DIP):**
      * La capa `dominio.*` permanece 100 % libre de `java.io`.
-     * Los orquestadores de casos de uso (`servicios.casosuso.*`) dependen **exclusivamente** de la abstracción `servicios.puertos.Repositorio<T, I>`.
-     * La capa `infraestructura.*` provee las implementaciones concretas de dicha interfaz sobre archivos UTF-8 (`RepositorioDiccionarioArchivo`, `RepositorioPuntuacionesCsv`), inyectadas por constructor para facilitar pruebas unitarias aisladas con `@TempDir`.
+     * Los orquestadores de casos de uso (`servicios.casosuso.*`) dependen **exclusivamente** de las abstracciones en `servicios.puertos.*` (`Repositorio<T, I>` y `GeneradorAleatorio`).
+     * La capa `infraestructura.*` provee las implementaciones concretas de dichas interfaces (`RepositorioDiccionarioArchivo`, `RepositorioPuntuacionesCsv`, `GeneradorAleatorioSemilla`), inyectadas por constructor para facilitar pruebas unitarias aisladas con `@TempDir`.
 
 ---
 
@@ -78,7 +78,7 @@
 * **Contexto:** El desarrollo del módulo `backend` se realiza desde un fork (`rem`: `Ceduardome1/MetodosAgiles_Final_Ahorcado`) y se integra al repositorio principal (`JEAR1904/MetodosAgiles_Final_Ahorcado`) mediante Pull Requests desde `Ceduardome1:main` hacia `JEAR1904:main`. Al haberse desarrollado múltiples historias encadenadas (`feature/us-06-dificultad`, `feature/us-02-inicio-partida`, `feature/us-03-letras`) sin fusionarlas previamente en el `main` local, las funcionalidades quedaron aisladas fuera de `main`, generando desfase al intentar publicar cambios hacia el fork y el PR.
 * **Decisión:**
   1. **Rama por historia desde `main` local:** Cada historia de usuario (`US-XX`) se implementa en su propia rama `feature/us-XX-nombre` creada a partir de `main` local actualizado, respetando el ciclo TDD (`test:` $\rightarrow$ `feat:`).
-  2. **Integración obligatoria al `main` local al concluir cada historia:** Una vez implementada y verificada la rama `feature/us-XX-nombre`, debe fusionarse obligatoriamente en `main` local mediante `git merge --no-ff feature/us-XX-nombre` antes de cerrar la tarea o comenzar la siguiente historia. Esto preserva el historial de cada rama y mantiene `main` como primer padre (`--first-parent`).
+  2. **Integración obligatoria al `main` local al concluir cada historia:** Una vez implementada y verificada la rama `feature/us-XX-nombre`, debe fusionarse obligatoriamente en `main` local mediante `git merge --no-ff feature/us-XX-nombre` antes de cerrar la tarea o comenzar la siguiente. Esto preserva el historial de cada rama y mantiene `main` como primer padre (`--first-parent`).
   3. **Prohibición de ramas terminadas huérfanas:** Antes de dar por concluido cualquier ciclo local, se verifica con `git branch --no-merged main` que no quede ninguna rama implementada fuera de `main` local y se ejecuta `mvn -B verify` desde `main`.
   4. **Publicación controlada hacia el Fork y Pull Request:** Se mantiene el candado de seguridad local (sin `git push` ni `gh pr create` automáticos). Cuando el desarrollador revise y apruebe su `main` local (o autorice explícitamente al agente), el orden obligatorio de publicación es:
      1. Subir `main` local al fork: `git push rem main`.
@@ -95,4 +95,24 @@
   1. **Sin modificar código de producción en `frontend/src/main`:** Se mantiene intacto [`App.cargarServicio()`](frontend/src/main/java/ahorcado/frontend/App.java) y toda la capa de presentación.
   2. **Aislamiento de la prueba de respaldo (`fallback`):** En [`PantallaDificultadTest`](frontend/src/test/java/ahorcado/frontend/PantallaDificultadTest.java), `appSinBackendUsaServicioNoDisponible()` aísla temporalmente el `ContextClassLoader` ocultando `META-INF/services/dtos.ServicioJuego` (y restaurándolo en `finally`) para validar genuinamente el respaldo `ServicioNoDisponible` aun con el backend integrado.
   3. **Validación positiva del SPI:** Se agrega `appConBackendCargaServicioSpi()` para verificar que `App.cargarServicio()` descubre una implementación real de `dtos.ServicioJuego` (distinta de `ServicioNoDisponible`) cuando el proveedor SPI está registrado.
-  4. **Verificación integral:** `mvn -B verify` pasa al 100 % en `backend` (47 pruebas) y `frontend` (34 pruebas), cumpliendo JaCoCo ($\ge 70\%$), Checkstyle (`0` violaciones) y SpotBugs (`0` hallazgos).
+  4. **Verificación integral en ese hito:** `mvn -B verify` pasó al 100 % en `backend` (47 pruebas) y `frontend` (34 pruebas), cumpliendo JaCoCo ($\ge 70\%$), Checkstyle (`0` violaciones) y SpotBugs (`0` hallazgos).
+
+---
+
+## ADR-07: Refactorización Final de Consolidación de Casos de Uso y Sincronización Documental
+
+* **Fecha:** 2026-12-09
+* **Estado:** Aprobada
+* **Contexto:** Tras completar los 8 pasos del backlog de `backend` (`US-06`, `US-02`, `US-03`, `US-04`, `US-07`, `US-08`, `US-11`, `US-09`), el crecimiento incremental dejó dos orquestadores adicionales no contemplados en `docs/architecture.md` (`EvaluarFinPartidaUC` y `SeleccionarPalabraUC`), constructores telescópicos acumulados en `JuegoAhorcado`, el repositorio temporal `RepositorioDiccionarioMemoria` en `src/main` (ya reemplazado por `RepositorioDiccionarioArchivo` en `US-07`) y carpetas vacías heredadas en `backend/src/main/java/`.
+* **Decisiones:**
+  1. **Alineación exacta de `servicios.casosuso.*` (5 orquestadores):**
+     * Se absorbe `EvaluarFinPartidaUC` dentro de [`ProcesarIntentoLetraUC`](backend/src/main/java/servicios/casosuso/ProcesarIntentoLetraUC.java), evaluando `evaluarFin()` al registrar aciertos y fallos (`US-03 + US-04 + US-08`).
+     * Se absorbe `SeleccionarPalabraUC` dentro de [`IniciarPartidaUC`](backend/src/main/java/servicios/casosuso/IniciarPartidaUC.java), centralizando el filtrado por dificultad y selección reproducible sobre `Repositorio` y `GeneradorAleatorio` (`US-02 + US-07 + US-11`).
+  2. **Limpieza de producción y doble de prueba:**
+     * Se traslada `RepositorioDiccionarioMemoria` de `backend/src/main` a [`backend/src/test/java/infraestructura/RepositorioDiccionarioMemoria.java`](backend/src/test/java/infraestructura/RepositorioDiccionarioMemoria.java) como doble de prueba aislado en memoria.
+     * Se eliminan los directorios vacíos heredados (`app/`, `controllers/`, `domain/`, `services/`).
+  3. **Simplificación de la fachada SPI [`JuegoAhorcado`](backend/src/main/java/servicios/JuegoAhorcado.java):**
+     * Se consolidan los constructores telescópicos en el constructor SPI sin argumentos (`public JuegoAhorcado()`), un constructor paquete-privado respaldado por el `record Dependencias` y factorías mínimas de prueba (`conDiccionario`, `conPuntuaciones`, `conDependencias`, `conEstadoInicial`).
+  4. **Componentes adicionales conservados y sincronizados en documentación:**
+     * Se documentan explícitamente en [`docs/architecture.md`](docs/architecture.md) y [`docs/ers.md`](docs/ers.md) los componentes introducidos para cumplir DIP, SRP e inmutabilidad: `dominio.EntradaDiccionario`, `dominio.NormalizadorAcentos`, `servicios.puertos.Repositorio`, `servicios.puertos.GeneradorAleatorio` e `infraestructura.GeneradorAleatorioSemilla`.
+  5. **Verificación final:** `mvn -B clean verify` aprueba al 100 % en `backend` (`92` pruebas, `99.39 %` cobertura de líneas JaCoCo) y `frontend` (`49` pruebas), con `0` violaciones de Checkstyle y `0` hallazgos de SpotBugs.

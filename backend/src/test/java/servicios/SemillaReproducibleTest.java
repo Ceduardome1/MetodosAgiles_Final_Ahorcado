@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import servicios.casosuso.ConfigurarJuegoUC;
 import servicios.casosuso.IniciarPartidaUC;
-import servicios.casosuso.SeleccionarPalabraUC;
+import servicios.puertos.GeneradorAleatorio;
 
 /**
  * Pruebas unitarias TDD para la historia US-11 (CP-26 y CP-27):
@@ -71,8 +71,7 @@ class SemillaReproducibleTest {
     }
 
     private ServicioJuego crearServicioConDiccionario(Path directorioDatos) {
-        RepositorioDiccionarioArchivo repositorio = new RepositorioDiccionarioArchivo(directorioDatos);
-        return JuegoAhorcado.conSelector(new SeleccionarPalabraUC(repositorio));
+        return JuegoAhorcado.conDiccionario(new RepositorioDiccionarioArchivo(directorioDatos));
     }
 
     private String iniciarYRevelarPalabra(ServicioJuego servicio) {
@@ -219,9 +218,12 @@ class SemillaReproducibleTest {
         assertThrows(IllegalArgumentException.class, () -> uc.obtenerSemilla(null));
 
         Path directorio = crearDiccionarioPrueba(tempDir);
-        SeleccionarPalabraUC selector = new SeleccionarPalabraUC(new RepositorioDiccionarioArchivo(directorio));
-        IniciarPartidaUC iniciarUC = IniciarPartidaUC.conSelector(selector);
-        assertThrows(IllegalArgumentException.class, () -> selector.ejecutarConGenerador(Dificultad.MEDIA, null));
-        assertThrows(IllegalArgumentException.class, () -> iniciarUC.ejecutarConGenerador(null, generadorA));
+        IniciarPartidaUC iniciarUC = new IniciarPartidaUC(new RepositorioDiccionarioArchivo(directorio));
+        assertThrows(IllegalArgumentException.class,
+                () -> iniciarUC.seleccionarPalabra(Dificultad.MEDIA, null));
+        assertThrows(IllegalArgumentException.class,
+                () -> iniciarUC.ejecutar(null, (GeneradorAleatorio) generadorA));
+        assertThrows(IllegalArgumentException.class,
+                () -> iniciarUC.ejecutar(ConfiguracionJuego.porDefecto(), (GeneradorAleatorio) null));
     }
 }

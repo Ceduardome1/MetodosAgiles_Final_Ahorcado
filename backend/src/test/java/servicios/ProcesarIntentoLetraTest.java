@@ -12,7 +12,9 @@ import dtos.EstadoJuego;
 import dtos.ResultadoIntento;
 import dtos.ServicioJuego;
 import dtos.VistaPartida;
+import infraestructura.GeneradorAleatorioSemilla;
 import infraestructura.RepositorioDiccionarioMemoria;
+import infraestructura.RepositorioPuntuacionesCsv;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,6 +22,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import servicios.casosuso.ConfigurarDificultadUC;
+import servicios.casosuso.ConfigurarJuegoUC;
+import servicios.casosuso.GestionarPuntuacionesUC;
 import servicios.casosuso.IniciarPartidaUC;
 import servicios.casosuso.ProcesarIntentoLetraUC;
 import servicios.puertos.Repositorio;
@@ -33,8 +37,7 @@ class ProcesarIntentoLetraTest {
     private ServicioJuego crearServicioConPalabra(String palabra) {
         Repositorio<EntradaDiccionario, String> repo = new RepositorioDiccionarioMemoria(
                 List.of(new EntradaDiccionario(Dificultad.MEDIA, palabra)));
-        ServicioJuego servicio = new JuegoAhorcado(
-                new ConfigurarDificultadUC(), new IniciarPartidaUC(repo));
+        ServicioJuego servicio = JuegoAhorcado.conDiccionario(repo);
         servicio.nuevaPartida();
         return servicio;
     }
@@ -169,8 +172,7 @@ class ProcesarIntentoLetraTest {
                 List.of('X', 'Z', 'Q', 'W', 'K'),
                 EstadoJuego.PERDIDA,
                 0);
-        ServicioJuego servicio = new JuegoAhorcado(
-                new ConfigurarDificultadUC(), new IniciarPartidaUC(repo), partidaTerminada);
+        ServicioJuego servicio = JuegoAhorcado.conEstadoInicial(new IniciarPartidaUC(repo), partidaTerminada);
 
         ResultadoIntento resultado = servicio.intentarLetra("S");
         VistaPartida vista = servicio.vistaActual();
@@ -182,7 +184,7 @@ class ProcesarIntentoLetraTest {
     }
 
     @Test
-    @DisplayName("Validaciones de orquestador: ResultadoProcesamiento y JuegoAhorcado rechazan nulos")
+    @DisplayName("Validaciones de orquestador: ResultadoProcesamiento y Dependencias rechazan nulos")
     void validacionesDeOrquestadorYConstructor() {
         EstadoPartida estado = EstadoPartida.iniciar(new PalabraOculta("CASA"), Dificultad.MEDIA);
         assertThrows(IllegalArgumentException.class,
@@ -192,8 +194,12 @@ class ProcesarIntentoLetraTest {
 
         Repositorio<EntradaDiccionario, String> repo = new RepositorioDiccionarioMemoria(
                 List.of(new EntradaDiccionario(Dificultad.MEDIA, "CASA")));
-        assertThrows(IllegalArgumentException.class,
-                () -> new JuegoAhorcado(
-                        new ConfigurarDificultadUC(), new IniciarPartidaUC(repo), null, null));
+        assertThrows(IllegalArgumentException.class, () -> new JuegoAhorcado.Dependencias(
+                new ConfigurarDificultadUC(),
+                new ConfigurarJuegoUC(),
+                new IniciarPartidaUC(repo),
+                null,
+                new GestionarPuntuacionesUC(new RepositorioPuntuacionesCsv()),
+                new GeneradorAleatorioSemilla()));
     }
 }
