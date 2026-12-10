@@ -40,10 +40,10 @@ public final class MensajesPartida {
      */
     public static String deFin(VistaPartida vista) {
         switch (vista.estado()) {
-            case VICTORIA:
+            case GANADA:
                 return "¡GANASTE! Adivinaste la palabra " + vista.palabraSecreta()
                         + " con " + vista.fallos() + " fallo(s).";
-            case DERROTA:
+            case PERDIDA:
                 return "PERDISTE. Te quedaste sin intentos. La palabra era " + vista.palabraSecreta() + ".";
             default:
                 return "La partida sigue en curso.";
