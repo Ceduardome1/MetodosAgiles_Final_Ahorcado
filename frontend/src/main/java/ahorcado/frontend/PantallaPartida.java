@@ -1,5 +1,6 @@
 package ahorcado.frontend;
 
+import dtos.EstadoJuego;
 import dtos.ServicioJuego;
 import dtos.VistaPartida;
 import java.util.Objects;
@@ -40,6 +41,9 @@ public final class PantallaPartida {
         }
         mostrarEstado(vista);
         consola.linea(MensajesPartida.deFin(vista));
+        if (vista.estado() == EstadoJuego.GANADA) {
+            new PantallaPuntuaciones(consola, servicio).ofrecerGuardar();
+        }
     }
 
     private void mostrarEstado(VistaPartida vista) {
