@@ -3,10 +3,11 @@ package dominio;
 import java.util.Locale;
 
 /**
- * Entidad inmutable de dominio que modela la palabra secreta y su mascara de progreso (US-02, US-03).
+ * Entidad inmutable de dominio que modela la palabra secreta y su mascara de progreso (US-02, US-03, US-08).
  *
  * <p>Cada letra alfabetica inicia oculta como {@code '_'}, mientras que los espacios y otros
- * caracteres no alfabeticos se muestran visibles sin enmascarar.</p>
+ * caracteres no alfabeticos se muestran visibles sin enmascarar. Al revelar coincidencias con
+ * normalizacion de acentos activa, siempre se conserva la grafia original de la palabra secreta.</p>
  */
 public final class PalabraOculta {
 
@@ -55,16 +56,28 @@ public final class PalabraOculta {
     }
 
     /**
-     * Indica si la palabra secreta contiene al menos una ocurrencia de la letra indicada
-     * (comparacion insensible a mayusculas y minusculas).
+     * Indica si la palabra secreta contiene al menos una ocurrencia exacta de la letra indicada
+     * (comparacion insensible a mayusculas y minusculas, sin normalizar acentos).
      *
      * @param letra caracter alfabetico a consultar
      * @return {@code true} si la letra aparece en la palabra
      */
     public boolean contieneLetra(char letra) {
-        char objetivo = Character.toUpperCase(letra);
+        return contieneLetra(letra, false);
+    }
+
+    /**
+     * Indica si la palabra secreta contiene al menos una ocurrencia equivalente de la letra indicada,
+     * aplicando o no normalizacion canonica de acentos (US-08).
+     *
+     * @param letra caracter alfabetico a consultar
+     * @param normalizarAcentos {@code true} para equiparar vocales acentuadas con su vocal base (preservando Ñ)
+     * @return {@code true} si la letra coincide con al menos una posicion de la palabra
+     */
+    public boolean contieneLetra(char letra, boolean normalizarAcentos) {
+        char objetivo = NormalizadorAcentos.claveComparacion(letra, normalizarAcentos);
         for (int i = 0; i < textoOriginal.length(); i++) {
-            if (textoOriginal.charAt(i) == objetivo) {
+            if (NormalizadorAcentos.claveComparacion(textoOriginal.charAt(i), normalizarAcentos) == objetivo) {
                 return true;
             }
         }
@@ -72,17 +85,30 @@ public final class PalabraOculta {
     }
 
     /**
-     * Devuelve una nueva instancia inmutable con todas las ocurrencias de la letra reveladas.
+     * Devuelve una nueva instancia inmutable con todas las ocurrencias exactas de la letra reveladas.
      *
      * @param letra caracter alfabetico a revelar (insensible a mayusculas y minusculas)
      * @return nueva instancia con las posiciones coincidentes reveladas, o {@code this} si no hay cambios
      */
     public PalabraOculta revelarLetra(char letra) {
-        char objetivo = Character.toUpperCase(letra);
+        return revelarLetra(letra, false);
+    }
+
+    /**
+     * Devuelve una nueva instancia inmutable con todas las ocurrencias coincidentes de la letra reveladas,
+     * conservando siempre el caracter original de la palabra secreta (incluidas tildes y dieresis).
+     *
+     * @param letra caracter alfabetico a revelar
+     * @param normalizarAcentos {@code true} para equiparar vocales acentuadas con su vocal base (preservando Ñ)
+     * @return nueva instancia con las posiciones coincidentes reveladas, o {@code this} si no hay cambios
+     */
+    public PalabraOculta revelarLetra(char letra, boolean normalizarAcentos) {
+        char objetivo = NormalizadorAcentos.claveComparacion(letra, normalizarAcentos);
         boolean[] nuevasReveladas = reveladas.clone();
         boolean huboCambio = false;
         for (int i = 0; i < textoOriginal.length(); i++) {
-            if (textoOriginal.charAt(i) == objetivo && !nuevasReveladas[i]) {
+            if (NormalizadorAcentos.claveComparacion(textoOriginal.charAt(i), normalizarAcentos) == objetivo
+                    && !nuevasReveladas[i]) {
                 nuevasReveladas[i] = true;
                 huboCambio = true;
             }
