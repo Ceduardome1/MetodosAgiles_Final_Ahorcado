@@ -1,31 +1,39 @@
 package dtos;
 
-import java.util.Objects;
-
 /**
- * Registro de una partida terminada para la tabla Top 10 (US-09).
+ * Registro inmutable de una partida ganada para la tabla Top 10 y persistencia CSV (US-09).
  *
  * @param nombre nombre del jugador
- * @param palabra palabra de la partida
+ * @param palabra palabra secreta adivinada
  * @param dificultad dificultad jugada
- * @param intentosUsados fallos cometidos
- * @param gano {@code true} si fue victoria
- * @param puntos puntaje calculado por el back (0 si perdio)
+ * @param intentosRestantes intentos restantes al ganar (criterio de desempate en Top 10)
+ * @param puntos puntaje calculado exclusivamente por el backend
  */
 public record Puntuacion(
         String nombre,
         String palabra,
         Dificultad dificultad,
-        int intentosUsados,
-        boolean gano,
+        int intentosRestantes,
         int puntos) {
 
     /**
-     * Valida los datos obligatorios.
+     * Valida los datos obligatorios e invariantes numericas.
      */
     public Puntuacion {
-        Objects.requireNonNull(nombre, "nombre");
-        Objects.requireNonNull(palabra, "palabra");
-        Objects.requireNonNull(dificultad, "dificultad");
+        if (nombre == null || nombre.isBlank()) {
+            throw new IllegalArgumentException("nombre no puede ser nulo ni estar vacio");
+        }
+        if (palabra == null || palabra.isBlank()) {
+            throw new IllegalArgumentException("palabra no puede ser nula ni estar vacia");
+        }
+        if (dificultad == null) {
+            throw new IllegalArgumentException("dificultad no puede ser nula");
+        }
+        if (intentosRestantes < 0) {
+            throw new IllegalArgumentException("intentosRestantes no puede ser negativo");
+        }
+        if (puntos < 0) {
+            throw new IllegalArgumentException("puntos no puede ser negativo");
+        }
     }
 }
