@@ -1,19 +1,16 @@
 package ahorcado.frontend;
 
-import java.io.BufferedReader;
-import java.io.IOException;
+import dtos.ServicioJuego;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.PrintStream;
-import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.Optional;
 
 /**
  * Menu principal de la consola (US-01).
  *
- * <p>Muestra las 6 opciones, valida lo que escribe el jugador y repite el menu
- * hasta que elige Salir.</p>
+ * <p>Muestra las 6 opciones, valida lo que escribe el jugador, abre la pantalla
+ * elegida y repite el menu hasta que elige Salir.</p>
  */
 public final class MenuPrincipal {
 
@@ -24,19 +21,29 @@ public final class MenuPrincipal {
     /** Mensaje al salir (CP-03). */
     public static final String DESPEDIDA = "¡Gracias por jugar! Hasta luego.";
 
-    private final BufferedReader entrada;
-    private final PrintStream salida;
+    private final Consola consola;
+    private final ServicioJuego servicio;
 
     /**
-     * Crea el menu con la entrada y salida de consola.
+     * Crea el menu sin backend conectado.
+     *
+     * @param entrada de donde se leen las opciones
+     * @param salida donde se escribe el menu
+     */
+    public MenuPrincipal(InputStream entrada, PrintStream salida) {
+        this(entrada, salida, new ServicioNoDisponible());
+    }
+
+    /**
+     * Crea el menu conectado al backend.
      *
      * @param entrada de donde se leen las opciones (System.in en el juego real)
      * @param salida donde se escribe el menu (System.out en el juego real)
+     * @param servicio logica del juego (implementacion del backend)
      */
-    public MenuPrincipal(InputStream entrada, PrintStream salida) {
-        this.entrada = new BufferedReader(new InputStreamReader(
-                Objects.requireNonNull(entrada, "entrada"), StandardCharsets.UTF_8));
-        this.salida = Objects.requireNonNull(salida, "salida");
+    public MenuPrincipal(InputStream entrada, PrintStream salida, ServicioJuego servicio) {
+        this.consola = new Consola(entrada, salida);
+        this.servicio = Objects.requireNonNull(servicio, "servicio");
     }
 
     /**
@@ -59,19 +66,18 @@ public final class MenuPrincipal {
      */
     public void ejecutar() {
         while (true) {
-            salida.print(textoMenu());
-            salida.print("Elige una opción: ");
-            String linea = leerLinea();
+            consola.imprimir(textoMenu());
+            String linea = consola.preguntar("Elige una opción: ");
             if (linea == null) {
-                salida.println();
-                salida.println(DESPEDIDA);
+                consola.linea();
+                consola.linea(DESPEDIDA);
                 return;
             }
             Optional<OpcionMenu> opcion = OpcionMenu.desde(linea);
             if (opcion.isEmpty()) {
-                salida.println(OPCION_NO_VALIDA);
+                consola.linea(OPCION_NO_VALIDA);
             } else if (opcion.get() == OpcionMenu.SALIR) {
-                salida.println(DESPEDIDA);
+                consola.linea(DESPEDIDA);
                 return;
             } else {
                 atender(opcion.get());
@@ -80,20 +86,37 @@ public final class MenuPrincipal {
     }
 
     /**
-     * Atiende una opcion distinta de Salir. Cada pantalla se conecta con el
-     * backend (dtos.ServicioJuego) en su propia historia de usuario.
+     * Abre la pantalla de la opcion elegida. Si el backend avisa un problema
+     * (por ejemplo, que no esta conectado), se muestra y se regresa al menu.
      *
-     * @param opcion opcion elegida
+     * @param opcion opcion elegida (distinta de Salir)
      */
     private void atender(OpcionMenu opcion) {
-        salida.println("[" + opcion.getTexto() + "] disponible próximamente.");
-    }
-
-    private String leerLinea() {
+        consola.linea();
+        consola.linea("[" + opcion.getTexto() + "]");
         try {
-            return entrada.readLine();
-        } catch (IOException e) {
-            return null;
+            switch (opcion) {
+                case NUEVA_PARTIDA:
+                    new PantallaPartida(consola, servicio).jugar();
+                    break;
+                case DIFICULTAD:
+                    new PantallaDificultad(consola, servicio).mostrar();
+                    break;
+                case PUNTUACIONES:
+                    consola.linea("Disponible próximamente.");
+                    break;
+                case AYUDA:
+                    consola.linea("Disponible próximamente.");
+                    break;
+                case CONFIGURACION:
+                    consola.linea("Disponible próximamente.");
+                    break;
+                default:
+                    break;
+            }
+        } catch (IllegalStateException e) {
+            consola.linea(e.getMessage());
         }
+        consola.linea();
     }
 }
