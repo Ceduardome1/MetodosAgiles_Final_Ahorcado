@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 import servicios.casosuso.ConfigurarDificultadUC;
+import servicios.casosuso.ConfigurarJuegoUC;
 import servicios.casosuso.EvaluarFinPartidaUC;
 import servicios.casosuso.IniciarPartidaUC;
 import servicios.casosuso.ProcesarIntentoLetraUC;
@@ -29,6 +30,7 @@ public class JuegoAhorcado implements ServicioJuego {
             "Operacion pendiente de implementacion en historias posteriores";
 
     private final ConfigurarDificultadUC configurarDificultadUC;
+    private final ConfigurarJuegoUC configurarJuegoUC;
     private final IniciarPartidaUC iniciarPartidaUC;
     private final ProcesarIntentoLetraUC procesarIntentoLetraUC;
     private final EvaluarFinPartidaUC evaluarFinPartidaUC;
@@ -42,6 +44,7 @@ public class JuegoAhorcado implements ServicioJuego {
     public JuegoAhorcado() {
         this(
                 new ConfigurarDificultadUC(),
+                new ConfigurarJuegoUC(),
                 IniciarPartidaUC.conSelector(new SeleccionarPalabraUC(new RepositorioDiccionarioArchivo())),
                 new ProcesarIntentoLetraUC(),
                 new EvaluarFinPartidaUC(),
@@ -51,6 +54,7 @@ public class JuegoAhorcado implements ServicioJuego {
     JuegoAhorcado(ConfigurarDificultadUC configurarDificultadUC) {
         this(
                 configurarDificultadUC,
+                new ConfigurarJuegoUC(),
                 IniciarPartidaUC.conSelector(new SeleccionarPalabraUC(new RepositorioDiccionarioArchivo())),
                 new ProcesarIntentoLetraUC(),
                 new EvaluarFinPartidaUC(),
@@ -60,6 +64,7 @@ public class JuegoAhorcado implements ServicioJuego {
     static JuegoAhorcado conSelector(SeleccionarPalabraUC seleccionarPalabraUC) {
         return new JuegoAhorcado(
                 new ConfigurarDificultadUC(),
+                new ConfigurarJuegoUC(),
                 IniciarPartidaUC.conSelector(seleccionarPalabraUC),
                 new ProcesarIntentoLetraUC(),
                 new EvaluarFinPartidaUC(),
@@ -69,6 +74,7 @@ public class JuegoAhorcado implements ServicioJuego {
     JuegoAhorcado(ConfigurarDificultadUC configurarDificultadUC, IniciarPartidaUC iniciarPartidaUC) {
         this(
                 configurarDificultadUC,
+                new ConfigurarJuegoUC(),
                 iniciarPartidaUC,
                 new ProcesarIntentoLetraUC(),
                 new EvaluarFinPartidaUC(),
@@ -81,6 +87,7 @@ public class JuegoAhorcado implements ServicioJuego {
             EstadoPartida partidaInicial) {
         this(
                 configurarDificultadUC,
+                new ConfigurarJuegoUC(),
                 iniciarPartidaUC,
                 new ProcesarIntentoLetraUC(),
                 new EvaluarFinPartidaUC(),
@@ -94,6 +101,7 @@ public class JuegoAhorcado implements ServicioJuego {
             EstadoPartida partidaInicial) {
         this(
                 configurarDificultadUC,
+                new ConfigurarJuegoUC(),
                 iniciarPartidaUC,
                 procesarIntentoLetraUC,
                 new EvaluarFinPartidaUC(),
@@ -106,8 +114,27 @@ public class JuegoAhorcado implements ServicioJuego {
             ProcesarIntentoLetraUC procesarIntentoLetraUC,
             EvaluarFinPartidaUC evaluarFinPartidaUC,
             EstadoPartida partidaInicial) {
+        this(
+                configurarDificultadUC,
+                new ConfigurarJuegoUC(),
+                iniciarPartidaUC,
+                procesarIntentoLetraUC,
+                evaluarFinPartidaUC,
+                partidaInicial);
+    }
+
+    JuegoAhorcado(
+            ConfigurarDificultadUC configurarDificultadUC,
+            ConfigurarJuegoUC configurarJuegoUC,
+            IniciarPartidaUC iniciarPartidaUC,
+            ProcesarIntentoLetraUC procesarIntentoLetraUC,
+            EvaluarFinPartidaUC evaluarFinPartidaUC,
+            EstadoPartida partidaInicial) {
         if (configurarDificultadUC == null) {
             throw new IllegalArgumentException("configurarDificultadUC no puede ser nulo");
+        }
+        if (configurarJuegoUC == null) {
+            throw new IllegalArgumentException("configurarJuegoUC no puede ser nulo");
         }
         if (iniciarPartidaUC == null) {
             throw new IllegalArgumentException("iniciarPartidaUC no puede ser nulo");
@@ -119,6 +146,7 @@ public class JuegoAhorcado implements ServicioJuego {
             throw new IllegalArgumentException("evaluarFinPartidaUC no puede ser nulo");
         }
         this.configurarDificultadUC = configurarDificultadUC;
+        this.configurarJuegoUC = configurarJuegoUC;
         this.iniciarPartidaUC = iniciarPartidaUC;
         this.procesarIntentoLetraUC = procesarIntentoLetraUC;
         this.evaluarFinPartidaUC = evaluarFinPartidaUC;
@@ -135,8 +163,9 @@ public class JuegoAhorcado implements ServicioJuego {
 
     @Override
     public ResultadoIntento intentarLetra(String entrada) {
+        boolean normalizar = configurarJuegoUC.estaNormalizacionAcentosActiva(configuracion);
         ProcesarIntentoLetraUC.ResultadoProcesamiento resultado =
-                procesarIntentoLetraUC.ejecutar(partidaActual, entrada);
+                procesarIntentoLetraUC.ejecutar(partidaActual, entrada, normalizar);
         partidaActual = evaluarFinPartidaUC.ejecutar(resultado.nuevoEstado());
         return resultado.resultado();
     }
@@ -161,12 +190,12 @@ public class JuegoAhorcado implements ServicioJuego {
 
     @Override
     public boolean isNormalizarAcentos() {
-        throw new UnsupportedOperationException(MENSAJE_NO_IMPLEMENTADO);
+        return configurarJuegoUC.estaNormalizacionAcentosActiva(configuracion);
     }
 
     @Override
     public void setNormalizarAcentos(boolean activar) {
-        throw new UnsupportedOperationException(MENSAJE_NO_IMPLEMENTADO);
+        configuracion = configurarJuegoUC.configurarNormalizacionAcentos(configuracion, activar);
     }
 
     @Override
