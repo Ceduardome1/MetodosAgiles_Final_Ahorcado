@@ -82,7 +82,7 @@ class DiccionarioSeleccionPalabraTest {
                 "DIFICIL;COMPILADOR"), StandardCharsets.UTF_8);
 
         SeleccionarPalabraUC seleccionarUC = new SeleccionarPalabraUC(new RepositorioDiccionarioArchivo(tempDir));
-        ServicioJuego servicio = new JuegoAhorcado(seleccionarUC);
+        ServicioJuego servicio = JuegoAhorcado.conSelector(seleccionarUC);
 
         assertTrue(Set.of("CASA", "LUNA").contains(jugarYRevelarPalabra(servicio, Dificultad.FACIL)));
         assertTrue(Set.of("CAMINO", "PLANETA").contains(jugarYRevelarPalabra(servicio, Dificultad.MEDIA)));
@@ -104,7 +104,7 @@ class DiccionarioSeleccionPalabraTest {
                 .collect(Collectors.toSet());
 
         SeleccionarPalabraUC seleccionarUC = new SeleccionarPalabraUC(repo);
-        ServicioJuego servicio = new JuegoAhorcado(seleccionarUC);
+        ServicioJuego servicio = JuegoAhorcado.conSelector(seleccionarUC);
 
         servicio.setDificultad(Dificultad.FACIL);
         VistaPartida vistaFacil = servicio.nuevaPartida();
@@ -136,7 +136,7 @@ class DiccionarioSeleccionPalabraTest {
         SeleccionarPalabraUC ucSemilla2 = new SeleccionarPalabraUC(repo, 42L);
         assertEquals(ucSemilla1.ejecutar(Dificultad.MEDIA), ucSemilla2.ejecutar(Dificultad.MEDIA));
 
-        IniciarPartidaUC iniciarUC = new IniciarPartidaUC(new SeleccionarPalabraUC(repo));
+        IniciarPartidaUC iniciarUC = IniciarPartidaUC.conSelector(new SeleccionarPalabraUC(repo));
         EstadoPartida primera = iniciarUC.ejecutar(ConfiguracionJuego.porDefecto(), new Random(99L));
         EstadoPartida segunda = iniciarUC.ejecutar(ConfiguracionJuego.porDefecto(), new Random(99L));
         assertEquals(primera.palabraOculta().textoOriginal(), segunda.palabraOculta().textoOriginal());
@@ -150,8 +150,10 @@ class DiccionarioSeleccionPalabraTest {
         SeleccionarPalabraUC uc = new SeleccionarPalabraUC(repo);
 
         assertThrows(IllegalArgumentException.class, () -> new SeleccionarPalabraUC(null));
-        assertThrows(IllegalArgumentException.class, () -> new IniciarPartidaUC((SeleccionarPalabraUC) null));
-        assertThrows(IllegalArgumentException.class, () -> new JuegoAhorcado((SeleccionarPalabraUC) null));
+        assertThrows(IllegalArgumentException.class, () -> IniciarPartidaUC.conSelector(null));
+        assertThrows(IllegalArgumentException.class, () -> JuegoAhorcado.conSelector(null));
+        assertThrows(IllegalArgumentException.class,
+                () -> IniciarPartidaUC.conSelector(uc).ejecutar(null, new Random(1L)));
         assertThrows(IllegalArgumentException.class, () -> uc.listarPorDificultad(null));
         assertThrows(IllegalArgumentException.class, () -> uc.ejecutar(null));
         assertThrows(IllegalArgumentException.class, () -> uc.ejecutar(Dificultad.FACIL, null));
