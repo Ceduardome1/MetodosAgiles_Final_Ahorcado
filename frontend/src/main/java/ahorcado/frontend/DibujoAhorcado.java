@@ -27,11 +27,16 @@ public final class DibujoAhorcado {
             throw new IllegalArgumentException("Los intentos maximos deben ser mayores que cero");
         }
         int acotados = Math.max(0, Math.min(fallos, maximos));
+        if (acotados == 0) {
+            return 0;
+        }
         if (acotados == maximos) {
             return PARTES;
         }
-        int proporcional = (acotados * PARTES + maximos - 1) / maximos;
-        return Math.min(PARTES - 1, proporcional);
+        // Redondeo al entero mas cercano: en Dificil (5) el primer fallo dibuja solo la cabeza (CP-14).
+        // Siempre se dibuja al menos la cabeza y el muñeco solo se completa sin intentos (CP-15).
+        int proporcional = (2 * acotados * PARTES + maximos) / (2 * maximos);
+        return Math.max(1, Math.min(PARTES - 1, proporcional));
     }
 
     /**

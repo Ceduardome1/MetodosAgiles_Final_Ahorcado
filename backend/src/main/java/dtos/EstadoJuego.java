@@ -11,3 +11,4 @@ public enum EstadoJuego {
     /** El jugador agoto todos sus intentos sin descubrir la palabra. */
     PERDIDA
 }
+
